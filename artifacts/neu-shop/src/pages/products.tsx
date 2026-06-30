@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "wouter";
 import { 
   useListProducts, 
   getListProductsQueryKey,
@@ -7,8 +8,7 @@ import {
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocation } from "wouter";
-import { Search, Filter, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, ArrowUpDown, Filter, Grid as GridIcon, Search } from "lucide-react";
 
 export default function Products() {
   const [location] = useLocation();
@@ -20,7 +20,6 @@ export default function Products() {
   const [categoryId, setCategoryId] = useState<number | null>(initialCategoryId);
   const [search, setSearch] = useState<string | null>(initialSearch);
   const [sortBy, setSortBy] = useState<string | null>(null);
-  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   const { data: categories } = useListCategories();
   const { data: products, isLoading } = useListProducts(
@@ -29,157 +28,130 @@ export default function Products() {
   );
 
   return (
-    <div className="container mx-auto px-4 py-8 flex flex-col md:flex-row gap-8">
-      {/* Mobile Filters Toggle */}
-      <div className="md:hidden flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold font-serif">All Products</h1>
-        <Button variant="outline" onClick={() => setIsMobileFiltersOpen(true)}>
-          <Filter className="w-4 h-4 mr-2" /> Filters
-        </Button>
+    <div className="flex flex-col bg-white min-h-[100dvh]">
+      {/* Search Header Info (hidden on mobile since navbar handles it, visible on desktop) */}
+      <div className="hidden md:flex items-center justify-between px-4 py-4 border-b">
+        <div>
+          <span className="text-sm font-medium text-[#282C3F]">Home / Clothing / </span>
+          <span className="font-bold text-sm">
+            {search ? `Search results for "${search}"` : 
+             categoryId ? categories?.find(c => c.id === categoryId)?.name || 'Products' : 
+             'All Products'}
+          </span>
+          <span className="text-sm text-[#696B79] ml-2">- {products?.length || 0} items</span>
+        </div>
       </div>
 
-      {/* Sidebar Filters */}
-      <aside className={`
-        fixed inset-0 z-50 bg-background md:static md:w-64 md:shrink-0 md:bg-transparent md:block
-        ${isMobileFiltersOpen ? 'block p-4 overflow-y-auto' : 'hidden'}
-      `}>
-        <div className="flex items-center justify-between md:hidden mb-6">
-          <h2 className="text-xl font-bold font-serif">Filters</h2>
-          <Button variant="ghost" size="icon" onClick={() => setIsMobileFiltersOpen(false)}>
-            <X className="w-6 h-6" />
-          </Button>
+      {/* Categories Tabs - Mobile */}
+      <div className="md:hidden flex items-center px-4 py-2 border-b overflow-x-auto hide-scrollbar text-sm font-bold text-[#696B79] uppercase tracking-wider">
+        <div 
+          className={`shrink-0 mr-6 py-1 ${categoryId === null ? 'text-[#FF3F6C] border-b-2 border-[#FF3F6C]' : ''}`}
+          onClick={() => setCategoryId(null)}
+        >
+          ALL
         </div>
+        <div className="shrink-0 mr-6 py-1">MEN</div>
+        <div className="shrink-0 mr-6 py-1">WOMEN</div>
+        <div className="shrink-0 mr-6 py-1">KIDS</div>
+        <div className="shrink-0 ml-auto pl-4 border-l">
+          <GridIcon className="w-5 h-5 text-[#282C3F]" />
+        </div>
+      </div>
 
-        <div className="space-y-8">
-          {/* Search */}
-          <div>
-            <h3 className="font-bold mb-3 uppercase text-xs tracking-wider text-muted-foreground">Search</h3>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                type="text"
-                placeholder="Search products..."
-                defaultValue={search || ""}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    setSearch(e.currentTarget.value || null);
-                    setIsMobileFiltersOpen(false);
-                  }
-                }}
-                className="w-full h-10 pl-9 pr-4 rounded-md bg-muted/50 border border-transparent focus:bg-white focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm"
-              />
-            </div>
-          </div>
+      {/* Filters Pills Row */}
+      <div className="flex items-center px-3 py-3 border-b overflow-x-auto hide-scrollbar gap-2">
+        <button className="shrink-0 flex items-center justify-center gap-1 border border-gray-300 rounded-full px-3 py-1 text-xs font-bold text-[#282C3F]">
+          Gender <ChevronDown className="w-3 h-3 text-[#696B79]" />
+        </button>
+        <button className="shrink-0 flex items-center justify-center gap-1 border border-gray-300 rounded-full px-3 py-1 text-xs font-bold text-[#282C3F]">
+          Categories <ChevronDown className="w-3 h-3 text-[#696B79]" />
+        </button>
+        <button className="shrink-0 flex items-center justify-center gap-1 border border-gray-300 rounded-full px-3 py-1 text-xs font-bold text-[#282C3F]">
+          <ArrowUpDown className="w-3 h-3 text-[#696B79]" /> Sort
+        </button>
+        <button className="shrink-0 flex items-center justify-center border border-gray-300 rounded-full px-3 py-1 text-xs font-bold text-[#282C3F]">
+          Under ₹499
+        </button>
+        <button className="shrink-0 flex items-center justify-center gap-1 border border-gray-300 rounded-full px-3 py-1 text-xs font-bold text-[#282C3F]">
+          Filter <Filter className="w-3 h-3 text-[#696B79]" />
+        </button>
+      </div>
 
-          {/* Categories */}
-          <div>
-            <h3 className="font-bold mb-3 uppercase text-xs tracking-wider text-muted-foreground">Categories</h3>
-            <div className="space-y-2">
-              <div 
-                className={`text-sm cursor-pointer py-1 ${categoryId === null ? 'text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}
-                onClick={() => { setCategoryId(null); setIsMobileFiltersOpen(false); }}
-              >
-                All Categories
-              </div>
-              {categories?.map((cat) => (
-                <div 
-                  key={cat.id}
-                  className={`text-sm cursor-pointer py-1 ${categoryId === cat.id ? 'text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}
-                  onClick={() => { setCategoryId(cat.id); setIsMobileFiltersOpen(false); }}
-                >
-                  {cat.name} <span className="text-xs opacity-60">({cat.productCount})</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Sort */}
-          <div>
-            <h3 className="font-bold mb-3 uppercase text-xs tracking-wider text-muted-foreground">Sort By</h3>
-            <div className="space-y-2">
-              {[
-                { value: null, label: "Relevance" },
-                { value: "price_asc", label: "Price: Low to High" },
-                { value: "price_desc", label: "Price: High to Low" },
-                { value: "newest", label: "Newest Arrivals" },
-              ].map((sort) => (
-                <div 
-                  key={sort.value || 'null'}
-                  className={`text-sm cursor-pointer py-1 ${sortBy === sort.value ? 'text-primary font-bold' : 'text-muted-foreground hover:text-foreground'}`}
-                  onClick={() => { setSortBy(sort.value); setIsMobileFiltersOpen(false); }}
-                >
-                  {sort.label}
-                </div>
-              ))}
-            </div>
-          </div>
+      <div className="flex-1 md:flex">
+        {/* Desktop Sidebar Filters */}
+        <aside className="hidden md:block w-64 shrink-0 border-r p-6">
+          <h2 className="font-bold text-sm uppercase tracking-wider mb-6">Filters</h2>
           
-          {(categoryId !== null || search !== null || sortBy !== null) && (
-            <Button 
-              variant="outline" 
-              className="w-full text-destructive border-destructive hover:bg-destructive hover:text-white"
-              onClick={() => {
-                setCategoryId(null);
-                setSearch(null);
-                setSortBy(null);
-                setIsMobileFiltersOpen(false);
-              }}
-            >
-              Clear Filters
-            </Button>
-          )}
-        </div>
-      </aside>
-
-      {/* Product Grid */}
-      <main className="flex-1">
-        <div className="hidden md:flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold font-serif">
-            {search ? `Search results for "${search}"` : 
-             categoryId ? categories?.find(c => c.id === categoryId)?.name || 'Category' : 
-             'All Products'}
-          </h1>
-          <span className="text-sm text-muted-foreground">{products?.length || 0} items found</span>
-        </div>
-
-        {isLoading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="flex flex-col gap-2">
-                <Skeleton className="aspect-[4/5] rounded-2xl" />
-                <Skeleton className="w-full h-4 mt-2" />
-                <Skeleton className="w-1/2 h-4" />
-              </div>
-            ))}
-          </div>
-        ) : products && products.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-24 h-24 bg-muted rounded-full flex items-center justify-center mb-6">
-              <Search className="w-10 h-10 text-muted-foreground" />
+          <div className="mb-6">
+            <h3 className="font-bold text-sm mb-3">CATEGORIES</h3>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input 
+                  type="radio" 
+                  name="category" 
+                  checked={categoryId === null}
+                  onChange={() => setCategoryId(null)}
+                  className="accent-[#FF3F6C]"
+                />
+                <span className="text-sm text-[#282C3F]">All Categories</span>
+              </label>
+              {categories?.map((cat) => (
+                <label key={cat.id} className="flex items-center gap-2 cursor-pointer">
+                  <input 
+                    type="radio" 
+                    name="category"
+                    checked={categoryId === cat.id}
+                    onChange={() => setCategoryId(cat.id)}
+                    className="accent-[#FF3F6C]"
+                  />
+                  <span className="text-sm text-[#282C3F]">{cat.name} <span className="text-[#696B79] text-xs">({cat.productCount})</span></span>
+                </label>
+              ))}
             </div>
-            <h2 className="text-2xl font-bold font-serif mb-2">No products found</h2>
-            <p className="text-muted-foreground max-w-md mb-6">
-              We couldn't find any products matching your current filters. Try adjusting your search or categories.
-            </p>
-            <Button 
-              onClick={() => {
-                setCategoryId(null);
-                setSearch(null);
-                setSortBy(null);
-              }}
-              className="bg-primary text-white"
-            >
-              Clear all filters
-            </Button>
           </div>
-        )}
-      </main>
+        </aside>
+
+        {/* Product Grid */}
+        <main className="flex-1 bg-[#f5f5f6]">
+          {isLoading ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-0.5 md:gap-4 md:p-4">
+              {[...Array(8)].map((_, i) => (
+                <div key={i} className="flex flex-col bg-white p-2 h-[350px]">
+                  <Skeleton className="w-full aspect-[3/4] rounded-sm mb-2" />
+                  <Skeleton className="w-2/3 h-4 mb-1" />
+                  <Skeleton className="w-full h-3 mb-2" />
+                  <Skeleton className="w-1/2 h-4 mt-auto" />
+                </div>
+              ))}
+            </div>
+          ) : products && products.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-[1px] md:gap-4 md:p-4 bg-gray-200 md:bg-transparent">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-20 text-center bg-white h-full">
+              <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mb-6">
+                <Search className="w-10 h-10 text-[#696B79]" />
+              </div>
+              <h2 className="text-xl font-bold text-[#282C3F] mb-2">We couldn't find any matches!</h2>
+              <p className="text-[#696B79] text-sm max-w-md mb-6 px-4">
+                Please check the spelling or try searching for something else
+              </p>
+              <button 
+                onClick={() => {
+                  setCategoryId(null);
+                  setSearch(null);
+                }}
+                className="border border-[#FF3F6C] text-[#FF3F6C] font-bold px-8 py-3 rounded text-sm hover:bg-[#FF3F6C] hover:text-white transition-colors"
+              >
+                CLEAR FILTERS
+              </button>
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }

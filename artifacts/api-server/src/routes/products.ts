@@ -12,7 +12,11 @@ const router = Router();
 router.get("/", async (req, res) => {
   try {
     const { categoryId, search, minPrice, maxPrice, sortBy, limit = "20", offset = "0" } = req.query as Record<string, string>;
-    const conditions: ReturnType<typeof eq>[] = [];
+
+    const parsedCategoryId = categoryId && categoryId !== "null" && categoryId !== "undefined" ? parseInt(categoryId) : null;
+    const cleanSearch = search && search !== "null" && search !== "undefined" ? search.trim() : null;
+    const limitNum = Math.max(1, Math.min(100, parseInt(limit) || 20));
+    const offsetNum = Math.max(0, parseInt(offset) || 0);
 
     const rows = await db
       .select({
@@ -38,10 +42,10 @@ router.get("/", async (req, res) => {
       .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
       .where(
         and(
-          categoryId ? eq(productsTable.categoryId, parseInt(categoryId)) : undefined,
-          search ? like(productsTable.name, `%${search}%`) : undefined,
-          minPrice ? gte(productsTable.price, minPrice) : undefined,
-          maxPrice ? lte(productsTable.price, maxPrice) : undefined,
+          parsedCategoryId ? eq(productsTable.categoryId, parsedCategoryId) : undefined,
+          cleanSearch ? like(productsTable.name, `%${cleanSearch}%`) : undefined,
+          minPrice && minPrice !== "null" ? gte(productsTable.price, minPrice) : undefined,
+          maxPrice && maxPrice !== "null" ? lte(productsTable.price, maxPrice) : undefined,
         )
       )
       .orderBy(
@@ -50,8 +54,8 @@ router.get("/", async (req, res) => {
         sortBy === "rating" ? desc(productsTable.rating) :
         desc(productsTable.createdAt)
       )
-      .limit(parseInt(limit))
-      .offset(parseInt(offset));
+      .limit(limitNum)
+      .offset(offsetNum);
 
     res.json(rows.map(r => ({
       ...r,

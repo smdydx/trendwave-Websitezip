@@ -1,202 +1,230 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "wouter";
 import { 
   useListBanners, 
   useListCategories, 
   useGetFeaturedProducts, 
-  useGetNewArrivals,
-  useGetStoreSummary
+  useGetNewArrivals
 } from "@workspace/api-client-react";
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { ChevronRight, ArrowRight, TrendingUp, Sparkles } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 export default function Home() {
   const { data: banners, isLoading: loadingBanners } = useListBanners();
   const { data: categories, isLoading: loadingCategories } = useListCategories();
   const { data: featuredProducts, isLoading: loadingFeatured } = useGetFeaturedProducts();
   const { data: newArrivals, isLoading: loadingNew } = useGetNewArrivals();
-  const { data: storeSummary } = useGetStoreSummary();
+
+  // Categories icons setup matching Unsplash strategy
+  const categoryIcons = [
+    { id: 1, name: "Fashion", query: "photo-1483985988355-763728e1935b" },
+    { id: 2, name: "Beauty", query: "photo-1522335789203-aabd1fc54bc9" },
+    { id: 3, name: "Footwear", query: "photo-1542291026-7eec264c27ff" },
+    { id: 4, name: "Homeliving", query: "photo-1555041469-a586c61ea9bc" },
+    { id: 5, name: "Accessories", query: "photo-1611591437281-460bfbe1220a" },
+    { id: 6, name: "Mobiles", query: "photo-1610945265064-0e34e5519bbf" },
+    { id: 7, name: "Electronics", query: "photo-1498049794561-7780e7231661" }
+  ];
 
   return (
-    <div className="flex flex-col gap-12 pb-12">
-      {/* Hero Banners */}
-      <section className="relative">
-        {loadingBanners ? (
-          <Skeleton className="w-full h-[300px] md:h-[500px] rounded-none" />
-        ) : (
-          <div className="w-full overflow-hidden flex snap-x snap-mandatory">
-            {banners?.map((banner) => (
-              <div 
-                key={banner.id} 
-                className="w-full shrink-0 snap-center relative h-[300px] md:h-[500px] flex items-center bg-muted"
-                style={{ backgroundColor: banner.bgColor || undefined }}
-              >
+    <div className="flex flex-col bg-white">
+      {/* Section A: Scrolling Category Tabs */}
+      <div className="overflow-x-auto hide-scrollbar border-b border-gray-100 bg-white sticky top-14 md:top-0 z-40">
+        <div className="flex px-3 py-2 gap-2 min-w-max">
+          <div className="px-4 py-1.5 rounded-full text-xs font-bold bg-white text-[#FF3F6C] border-b-[3px] border-[#FF3F6C]">FOR YOU</div>
+          <div className="px-4 py-1.5 rounded-full text-xs font-bold text-[#696B79] bg-gray-100">MEGA PRICE DROP</div>
+          <div className="px-4 py-1.5 rounded-full text-xs font-bold text-[#696B79] bg-gray-100">SUMMER STAPLES</div>
+          <div className="px-4 py-1.5 rounded-full text-xs font-bold text-[#696B79] bg-gray-100">WHAT'S NEW</div>
+          <div className="px-4 py-1.5 rounded-full text-xs font-bold text-[#696B79] bg-gray-100">MIN 60% OFF</div>
+        </div>
+      </div>
+
+      {/* Section B: Category Icon Row */}
+      <div className="py-4 bg-white overflow-x-auto hide-scrollbar">
+        <div className="flex gap-4 px-4 min-w-max">
+          {categoryIcons.map((cat) => (
+            <Link key={cat.id} href={`/products`} className="flex flex-col items-center gap-1.5 w-16">
+              <div className="w-14 h-14 rounded-full overflow-hidden shrink-0 border border-gray-100 p-0.5">
                 <img 
-                  src={banner.imageUrl} 
-                  alt={banner.title}
-                  className="absolute inset-0 w-full h-full object-cover"
+                  src={`https://images.unsplash.com/${cat.query}?w=150&q=80&auto=format&fit=crop`}
+                  alt={cat.name}
+                  className="w-full h-full object-cover rounded-full"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent"></div>
-                <div className="relative z-10 container mx-auto px-4 md:px-8 text-white">
-                  <h1 className="text-4xl md:text-6xl font-bold font-serif mb-2 max-w-xl leading-tight">
-                    {banner.title}
-                  </h1>
-                  {banner.subtitle && (
-                    <p className="text-lg md:text-xl mb-6 max-w-lg opacity-90">
-                      {banner.subtitle}
-                    </p>
-                  )}
-                  {banner.ctaLink && (
-                    <Link href={banner.ctaLink}>
-                      <Button size="lg" className="bg-primary text-white hover:bg-primary/90 font-bold rounded-full px-8">
-                        {banner.ctaText || "Shop Now"}
-                      </Button>
-                    </Link>
-                  )}
-                </div>
               </div>
-            ))}
-          </div>
-        )}
-      </section>
+              <span className="text-[10px] font-medium text-center text-[#282C3F] w-full truncate">{cat.name}</span>
+            </Link>
+          ))}
+        </div>
+      </div>
 
-      {/* Categories */}
-      <section className="container mx-auto px-4">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold font-serif text-foreground">Explore Categories</h2>
-          <Link href="/categories">
-            <Button variant="ghost" className="text-primary font-semibold">
-              View All <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-          </Link>
+      <div className="h-2 w-full bg-gray-100"></div>
+
+      {/* Section C: Deal Banners Grid */}
+      <div className="p-3 bg-white">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-base font-extrabold uppercase tracking-wide text-[#282C3F]">CRAZY DEALS</h2>
+          <span className="text-xs font-bold text-[#FF3F6C]">View All <ChevronRight className="w-3 h-3 inline" /></span>
         </div>
         
-        {loadingCategories ? (
-          <div className="grid grid-cols-3 md:grid-cols-6 gap-4">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="flex flex-col items-center gap-2">
-                <Skeleton className="w-20 h-20 md:w-28 md:h-28 rounded-full" />
-                <Skeleton className="w-16 h-4" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex overflow-x-auto pb-4 gap-4 md:gap-8 snap-x hide-scrollbar">
-            {categories?.map((category) => (
-              <Link key={category.id} href={`/products?categoryId=${category.id}`} className="flex flex-col items-center gap-3 snap-start group shrink-0 w-[100px] md:w-[140px]">
-                <div className="w-20 h-20 md:w-28 md:h-28 rounded-full overflow-hidden bg-secondary border-4 border-transparent group-hover:border-primary/20 transition-all duration-300">
-                  <img 
-                    src={category.imageUrl || `https://placehold.co/200x200/E6DEFF/8800EC?text=${encodeURIComponent(category.name)}`} 
-                    alt={category.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                </div>
-                <span className="text-sm font-semibold text-center group-hover:text-primary transition-colors">{category.name}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Featured Products */}
-      <section className="container mx-auto px-4">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-6 h-6 text-primary" />
-            <h2 className="text-2xl font-bold font-serif text-foreground">Trending Now</h2>
-          </div>
-          <Link href="/products?featured=true">
-            <Button variant="ghost" className="text-primary font-semibold">
-              See More <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          </Link>
-        </div>
-        
-        {loadingFeatured ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex flex-col gap-2">
-                <Skeleton className="aspect-[4/5] rounded-2xl" />
-                <Skeleton className="w-full h-4 mt-2" />
-                <Skeleton className="w-1/2 h-4" />
-                <Skeleton className="w-1/3 h-6 mt-2" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
-            {featuredProducts?.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* New Arrivals */}
-      <section className="container mx-auto px-4">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-primary" />
-            <h2 className="text-2xl font-bold font-serif text-foreground">New Arrivals</h2>
-          </div>
-          <Link href="/products?new=true">
-            <Button variant="ghost" className="text-primary font-semibold">
-              See More <ArrowRight className="w-4 h-4 ml-1" />
-            </Button>
-          </Link>
-        </div>
-        
-        {loadingNew ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
-            {[...Array(5)].map((_, i) => (
-              <div key={i} className="flex flex-col gap-2">
-                <Skeleton className="aspect-[4/5] rounded-2xl" />
-                <Skeleton className="w-full h-4 mt-2" />
-                <Skeleton className="w-1/2 h-4" />
-                <Skeleton className="w-1/3 h-6 mt-2" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
-            {newArrivals?.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Store Stats */}
-      {storeSummary && (
-        <section className="container mx-auto px-4 py-8">
-          <div className="bg-primary text-primary-foreground rounded-3xl p-8 flex flex-col md:flex-row items-center justify-between gap-8 bg-[url('https://placehold.co/1200x400/8800EC/6000B0?text=+')] bg-cover bg-center bg-blend-multiply">
-            <div className="text-center md:text-left max-w-md">
-              <h2 className="text-3xl font-bold font-serif mb-4">Everything you need, in one place.</h2>
-              <p className="text-primary-foreground/80 text-lg">Shop the latest trends with India's most modern shopping app.</p>
+        <div className="grid grid-cols-2 gap-2">
+          {/* Banner 1 */}
+          <Link href="/products" className="relative aspect-[3/4] bg-gray-100 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=400&q=80&auto=format&fit=crop" 
+              alt="Fashion" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3 text-white">
+              <div className="font-extrabold text-lg uppercase leading-tight">MIN. 50% OFF</div>
+              <div className="text-xs font-medium mb-1">On Trendy Styles</div>
+              <div className="font-bold text-sm tracking-wider">H&M | MANGO</div>
             </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center w-full md:w-auto">
-              <div>
-                <div className="text-4xl font-bold font-serif mb-1">{storeSummary.totalProducts}+</div>
-                <div className="text-sm uppercase tracking-wider text-primary-foreground/80 font-medium">Products</div>
-              </div>
-              <div>
-                <div className="text-4xl font-bold font-serif mb-1">{storeSummary.totalCategories}</div>
-                <div className="text-sm uppercase tracking-wider text-primary-foreground/80 font-medium">Categories</div>
-              </div>
-              <div>
-                <div className="text-4xl font-bold font-serif mb-1">{storeSummary.activeDeals}</div>
-                <div className="text-sm uppercase tracking-wider text-primary-foreground/80 font-medium">Active Deals</div>
-              </div>
-              <div>
-                <div className="text-4xl font-bold font-serif mb-1">{storeSummary.newArrivals}</div>
-                <div className="text-sm uppercase tracking-wider text-primary-foreground/80 font-medium">New This Week</div>
+          </Link>
+          
+          {/* Banner 2 */}
+          <Link href="/products" className="relative aspect-[3/4] bg-gray-100 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=400&q=80&auto=format&fit=crop" 
+              alt="Beauty" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3 text-white">
+              <div className="font-extrabold text-lg uppercase leading-tight">UNDER ₹399</div>
+              <div className="text-xs font-medium mb-1">Skincare Essentials</div>
+              <div className="font-bold text-sm tracking-wider">plum | DOT&KEY</div>
+            </div>
+          </Link>
+          
+          {/* Banner 3 */}
+          <Link href="/products" className="relative aspect-[3/4] bg-gray-100 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=400&q=80&auto=format&fit=crop" 
+              alt="Shoes" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3 text-white">
+              <div className="font-extrabold text-lg uppercase leading-tight">FLAT 40% OFF</div>
+              <div className="text-xs font-medium mb-1">Sneaker Store</div>
+              <div className="font-bold text-sm tracking-wider">PUMA | NIKE</div>
+            </div>
+          </Link>
+
+          {/* Banner 4 */}
+          <Link href="/products" className="relative aspect-[3/4] bg-gray-100 overflow-hidden">
+            <img 
+              src="https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=400&q=80&auto=format&fit=crop" 
+              alt="Watches" 
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3 text-white">
+              <div className="font-extrabold text-lg uppercase leading-tight">UP TO 60% OFF</div>
+              <div className="text-xs font-medium mb-1">Premium Watches</div>
+              <div className="font-bold text-sm tracking-wider">FOSSIL | CASIO</div>
+            </div>
+          </Link>
+        </div>
+      </div>
+
+      <div className="h-2 w-full bg-gray-100"></div>
+
+      {/* Section D: BRANDS TO BROWSE */}
+      <div className="p-3 bg-white">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-base font-extrabold uppercase tracking-wide text-[#282C3F]">BRANDS TO BROWSE</h2>
+          <span className="text-[9px] font-bold bg-gray-100 text-gray-500 px-1 rounded border">AD</span>
+        </div>
+        
+        <div className="grid grid-cols-2 gap-2">
+          {/* Ad 1 */}
+          <Link href="/products" className="flex flex-col">
+            <div className="relative aspect-[3/4] bg-gray-100 overflow-hidden mb-1">
+              <img 
+                src="https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=400&q=80&auto=format&fit=crop" 
+                alt="Brand Ad" 
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute bottom-0 left-0 bg-white px-2 py-1 text-xs font-bold border-t border-r border-[#FF3F6C] text-[#FF3F6C]">
+                40-60% Off
               </div>
             </div>
+            <div className="font-bold text-sm text-center tracking-widest mt-1">LEVI'S</div>
+            <div className="text-xs text-center text-[#696B79]">Refresh Your Wardrobe</div>
+          </Link>
+          
+          {/* Ad 2 */}
+          <Link href="/products" className="flex flex-col">
+            <div className="relative aspect-[3/4] bg-gray-100 overflow-hidden mb-1">
+              <img 
+                src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&q=80&auto=format&fit=crop" 
+                alt="Brand Ad" 
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute bottom-0 left-0 bg-white px-2 py-1 text-xs font-bold border-t border-r border-[#FF3F6C] text-[#FF3F6C]">
+                Min 50% Off
+              </div>
+            </div>
+            <div className="font-bold text-sm text-center tracking-widest mt-1">VERO MODA</div>
+            <div className="text-xs text-center text-[#696B79]">New Season Styles</div>
+          </Link>
+        </div>
+      </div>
+
+      {/* Section E: SPONSORED PRODUCTS */}
+      <div className="py-4 bg-[#F5F5F6]">
+        <div className="flex items-center justify-between mb-3 px-3">
+          <h2 className="text-base font-extrabold uppercase tracking-wide text-[#282C3F]">SPONSORED PRODUCTS</h2>
+        </div>
+        
+        <div className="overflow-x-auto hide-scrollbar px-3 pb-2">
+          <div className="flex gap-3 min-w-max">
+            {loadingFeatured ? (
+               [1,2,3,4].map(i => <div key={i} className="w-[140px] h-[220px] bg-white p-2 shrink-0"><Skeleton className="w-full h-32 mb-2" /></div>)
+            ) : featuredProducts?.slice(0, 5).map((product) => (
+              <div key={product.id} className="w-[140px] shrink-0">
+                <ProductCard product={product} />
+              </div>
+            ))}
           </div>
-        </section>
-      )}
+        </div>
+      </div>
+
+      {/* Section F: WOW-WORTHY DEALS Banner */}
+      <div className="bg-gradient-to-r from-purple-800 to-[#FF3F6C] p-6 text-center text-white my-2">
+        <h2 className="text-2xl font-extrabold italic tracking-tighter uppercase mb-1">WOW-WORTHY DEALS</h2>
+        <p className="text-sm font-bold opacity-90">Prices That Pack A Punch <ChevronRight className="w-3 h-3 inline" /></p>
+      </div>
+
+      {/* Section G: Welcome Offers Grid */}
+      <div className="p-3 bg-white">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-base font-extrabold uppercase tracking-wide text-[#282C3F]">WELCOME OFFERS</h2>
+          <div className="text-xs font-bold bg-[#FF3F6C]/10 text-[#FF3F6C] px-2 py-1 rounded">
+            Ends In <span className="font-mono">01h : 13m : 40s</span>
+          </div>
+        </div>
+        
+        <div className="grid grid-cols-3 gap-1.5">
+          {/* 6 Grid Items */}
+          {[
+            { img: "photo-1550614000-4b95d466f28b?w=200", brand: "ROADSTER", discount: "MIN. 70% OFF" },
+            { img: "photo-1608228079968-c7681eaef1f2?w=200", brand: "BATA", discount: "UNDER ₹999" },
+            { img: "photo-1512436991641-6745cdb1723f?w=200", brand: "ONLY", discount: "FLAT 60% OFF" },
+            { img: "photo-1525966222134-fcfa99b8ae77?w=200", brand: "VANS", discount: "MIN. 50% OFF" },
+            { img: "photo-1620799140408-edc6dcb6d633?w=200", brand: "W", discount: "40-60% OFF" },
+            { img: "photo-1503341455253-b2e723bb3dbb?w=200", brand: "MAC", discount: "FLAT 20% OFF" }
+          ].map((item, idx) => (
+            <Link key={idx} href="/products" className="flex flex-col relative aspect-[3/4] bg-gray-100 overflow-hidden">
+              <img src={`https://images.unsplash.com/${item.img}&q=80&auto=format&fit=crop`} alt={item.brand} className="w-full h-full object-cover" />
+              <div className="absolute inset-x-0 bottom-0 bg-white text-center py-1 flex flex-col items-center border-t">
+                <div className="text-[9px] font-extrabold uppercase">{item.brand}</div>
+                <div className="text-[10px] font-bold text-[#FF3F6C] leading-none">{item.discount}</div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </div>
+
     </div>
   );
 }

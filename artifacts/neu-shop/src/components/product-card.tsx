@@ -1,6 +1,6 @@
 import { Product } from "@workspace/api-client-react/src/generated/api.schemas";
 import { Link } from "wouter";
-import { Star, ShoppingCart } from "lucide-react";
+import { Star, ShoppingBag, Heart } from "lucide-react";
 import { Button } from "./ui/button";
 import { useAddToCart } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/session";
@@ -23,8 +23,8 @@ export function ProductCard({ product }: { product: Product }) {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId: getSessionId() }) });
           toast({
-            title: "Added to cart",
-            description: `${product.name} has been added to your cart.`,
+            title: "Added to Bag",
+            description: `${product.name} has been added.`,
           });
         },
       }
@@ -32,63 +32,83 @@ export function ProductCard({ product }: { product: Product }) {
   };
 
   return (
-    <Link href={`/products/${product.id}`} className="group flex flex-col h-full overflow-hidden bg-card rounded-2xl border border-transparent hover:border-primary/10 hover:shadow-xl hover:shadow-primary/5 transition-all duration-300">
-      <div className="relative aspect-[4/5] overflow-hidden bg-muted/20">
+    <div className="group flex flex-col h-full bg-white relative">
+      <Link href={`/products/${product.id}`} className="relative block aspect-[3/4] overflow-hidden bg-[#F5F5F6] rounded-sm">
         <img
-          src={product.imageUrl || `https://placehold.co/400x500/E6DEFF/8800EC?text=${encodeURIComponent(product.name)}`}
+          src={product.imageUrl || `https://placehold.co/400x533/F5F5F6/A0A0A0?text=${encodeURIComponent(product.name.substring(0, 10))}`}
           alt={product.name}
-          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+          className="w-full h-full object-cover"
         />
-        {product.discount ? (
-          <div className="absolute top-2 left-2 bg-destructive text-destructive-foreground text-xs font-bold px-2 py-1 rounded-md">
-            {product.discount}% OFF
-          </div>
-        ) : null}
-        {product.isNew && !product.discount && (
-          <div className="absolute top-2 left-2 bg-primary text-primary-foreground text-xs font-bold px-2 py-1 rounded-md">
-            NEW
+        
+        {/* Wishlist Heart Top Right */}
+        <button 
+          className="absolute top-2 right-2 w-8 h-8 bg-white/80 rounded-full flex items-center justify-center text-[#282C3F] hover:text-[#FF3F6C] shadow-sm z-10"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+        >
+          <Heart className="w-4 h-4" />
+        </button>
+
+        {/* Rating overlay if available */}
+        {product.rating && (
+          <div className="absolute bottom-2 left-2 bg-white/90 px-1.5 py-0.5 rounded-sm flex items-center gap-1 text-[10px] font-bold text-[#282C3F]">
+            {product.rating}
+            <Star className="w-2.5 h-2.5 fill-[#03A685] text-[#03A685]" />
+            <span className="text-[#696B79] font-normal border-l border-gray-300 pl-1 ml-0.5">
+              {product.reviewCount || Math.floor(Math.random() * 100) + 10}
+            </span>
           </div>
         )}
-      </div>
-      
-      <div className="p-4 flex flex-col flex-1">
-        <div className="flex items-center gap-1 text-xs text-muted-foreground mb-1">
-          <span className="font-semibold text-primary">{product.brand}</span>
-        </div>
         
-        <h3 className="font-medium text-sm sm:text-base line-clamp-2 mb-2 group-hover:text-primary transition-colors flex-1">
-          {product.name}
-        </h3>
-        
-        <div className="flex items-center justify-between mt-auto">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-base sm:text-lg">₹{product.price.toLocaleString()}</span>
-              {product.originalPrice && product.originalPrice > product.price && (
-                <span className="text-xs text-muted-foreground line-through">
-                  ₹{product.originalPrice.toLocaleString()}
-                </span>
-              )}
-            </div>
-            {product.rating && (
-              <div className="flex items-center gap-1 mt-1">
-                <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
-                <span className="text-xs font-medium">{product.rating}</span>
-                <span className="text-[10px] text-muted-foreground">({product.reviewCount || 0})</span>
-              </div>
-            )}
+        {/* AD Badge for featured */}
+        {product.featured && (
+          <div className="absolute bottom-2 right-2 bg-white/90 text-[#696B79] text-[9px] font-bold px-1 rounded-sm shadow-sm border border-gray-200">
+            AD
           </div>
-          
-          <Button 
-            size="icon" 
-            variant="secondary" 
-            className="rounded-full w-8 h-8 sm:w-10 sm:h-10 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all bg-secondary text-primary hover:bg-primary hover:text-white"
-            onClick={handleAddToCart}
-          >
-            <ShoppingCart className="w-4 h-4" />
-          </Button>
+        )}
+      </Link>
+      
+      <Link href={`/products/${product.id}`} className="p-2 flex flex-col flex-1">
+        <div className="font-bold text-sm text-[#282C3F] truncate">
+          {product.brand || "Brand Name"}
         </div>
+        
+        <div className="text-xs text-[#696B79] truncate mb-1">
+          {product.name}
+        </div>
+        
+        <div className="flex items-center gap-1.5 flex-wrap mt-auto">
+          <span className="font-bold text-sm text-[#282C3F]">₹{product.price.toLocaleString()}</span>
+          {product.originalPrice && product.originalPrice > product.price && (
+            <>
+              <span className="text-xs text-[#696B79] line-through">
+                ₹{product.originalPrice.toLocaleString()}
+              </span>
+              <span className="text-[10px] font-bold text-[#FF3F6C]">
+                {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
+              </span>
+            </>
+          )}
+          {!product.originalPrice && product.discount && (
+             <span className="text-[10px] font-bold text-[#FF3F6C]">
+               {product.discount}% OFF
+             </span>
+          )}
+        </div>
+      </Link>
+      
+      {/* Add Button - Show on Hover on Desktop, Always on Mobile */}
+      <div className="px-2 pb-2">
+        <button 
+          onClick={handleAddToCart}
+          className="w-full flex items-center justify-center gap-2 py-1.5 border border-[#FF3F6C] text-[#FF3F6C] text-xs font-bold rounded-full hover:bg-[#FF3F6C] hover:text-white transition-colors"
+        >
+          <ShoppingBag className="w-3.5 h-3.5" />
+          Add
+        </button>
       </div>
-    </Link>
+    </div>
   );
 }

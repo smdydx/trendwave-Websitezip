@@ -7,18 +7,16 @@ import {
   getGetCartQueryKey
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { Star, ShoppingCart, Minus, Plus, Truck, ShieldCheck, ArrowLeft } from "lucide-react";
+import { Star, ShoppingBag, Heart, ChevronRight, Share2, Truck, Ruler } from "lucide-react";
 import { getSessionId } from "@/lib/session";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
 
 export default function ProductDetail() {
   const params = useParams();
   const id = parseInt(params.id || "0");
   
-  const [quantity, setQuantity] = useState(1);
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const addToCart = useAddToCart();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -31,13 +29,13 @@ export default function ProductDetail() {
     if (!product) return;
     
     addToCart.mutate(
-      { data: { sessionId: getSessionId(), productId: product.id, quantity } },
+      { data: { sessionId: getSessionId(), productId: product.id, quantity: 1 } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId: getSessionId() }) });
           toast({
-            title: "Added to cart",
-            description: `${quantity}x ${product.name} added to your cart.`,
+            title: "Added to Bag",
+            description: `${product.name} added to your bag.`,
           });
         },
       }
@@ -46,16 +44,13 @@ export default function ProductDetail() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
-          <Skeleton className="w-full md:w-1/2 aspect-[4/5] rounded-3xl" />
-          <div className="w-full md:w-1/2 space-y-6 mt-4">
-            <Skeleton className="w-32 h-6" />
-            <Skeleton className="w-full h-12" />
-            <Skeleton className="w-48 h-8" />
-            <Skeleton className="w-full h-32" />
-            <Skeleton className="w-full h-12" />
-          </div>
+      <div className="flex flex-col bg-white">
+        <Skeleton className="w-full aspect-[3/4] rounded-none" />
+        <div className="p-4 space-y-4">
+          <Skeleton className="w-32 h-6" />
+          <Skeleton className="w-full h-4" />
+          <Skeleton className="w-48 h-8" />
+          <Skeleton className="w-full h-12" />
         </div>
       </div>
     );
@@ -63,130 +58,155 @@ export default function ProductDetail() {
 
   if (!product) {
     return (
-      <div className="container mx-auto px-4 py-20 text-center flex flex-col items-center">
-        <h1 className="text-3xl font-bold font-serif mb-4">Product not found</h1>
-        <p className="text-muted-foreground mb-8">The product you're looking for doesn't exist or has been removed.</p>
-        <Link href="/products">
-          <Button className="bg-primary text-white">Back to Products</Button>
-        </Link>
+      <div className="flex flex-col items-center justify-center py-20 text-center bg-white h-[100dvh]">
+        <h1 className="text-xl font-bold mb-2">Product not found</h1>
+        <p className="text-[#696B79]">This item is currently unavailable.</p>
       </div>
     );
   }
 
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <Link href="/products" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary mb-6 transition-colors">
-        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Products
-      </Link>
-      
-      <div className="flex flex-col md:flex-row gap-8 lg:gap-12">
-        {/* Product Image */}
-        <div className="w-full md:w-1/2 lg:w-5/12 shrink-0">
-          <div className="bg-muted rounded-3xl overflow-hidden aspect-[4/5] relative border group">
-            <img 
-              src={product.imageUrl || `https://placehold.co/800x1000/E6DEFF/8800EC?text=${encodeURIComponent(product.name)}`}
-              alt={product.name}
-              className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-            />
-            {product.discount && (
-              <div className="absolute top-4 left-4 bg-destructive text-white px-3 py-1.5 rounded-lg font-bold shadow-lg">
-                {product.discount}% OFF
-              </div>
-            )}
-          </div>
-        </div>
+  const sizes = ["S", "M", "L", "XL", "XXL"];
 
-        {/* Product Info */}
-        <div className="w-full md:w-1/2 lg:w-7/12 flex flex-col">
-          <div className="mb-2">
-            <Link href={`/products?categoryId=${product.categoryId}`} className="text-sm font-bold text-primary tracking-wider uppercase hover:underline">
-              {product.brand || product.categoryName}
-            </Link>
+  return (
+    <div className="flex flex-col bg-[#F5F5F6] min-h-[100dvh]">
+      {/* Product Image Full Width */}
+      <div className="w-full relative bg-white">
+        <img 
+          src={product.imageUrl || `https://placehold.co/800x1066/F5F5F6/A0A0A0?text=${encodeURIComponent(product.name)}`}
+          alt={product.name}
+          className="w-full aspect-[3/4] object-cover"
+        />
+        <div className="absolute top-4 right-4 flex flex-col gap-3">
+          <button className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-[#282C3F] shadow-sm">
+            <Share2 className="w-5 h-5" />
+          </button>
+          <button className="w-10 h-10 bg-white/90 rounded-full flex items-center justify-center text-[#282C3F] shadow-sm">
+            <Heart className="w-5 h-5" />
+          </button>
+        </div>
+        {product.rating && (
+          <div className="absolute bottom-4 left-4 bg-white/90 px-2 py-1 rounded flex items-center gap-1 font-bold text-sm shadow-sm">
+            {product.rating} <Star className="w-3.5 h-3.5 fill-[#03A685] text-[#03A685]" />
+            <span className="text-[#696B79] font-normal text-xs border-l pl-1.5 ml-0.5">| {product.reviewCount || 23} Ratings</span>
           </div>
-          
-          <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold font-serif text-foreground mb-4 leading-tight">
-            {product.name}
-          </h1>
-          
-          {product.rating && (
-            <div className="flex items-center gap-2 mb-6">
-              <div className="flex items-center bg-green-50 text-green-700 px-2 py-1 rounded font-bold text-sm">
-                {product.rating} <Star className="w-3.5 h-3.5 ml-1 fill-current" />
-              </div>
-              <span className="text-sm text-muted-foreground font-medium">
-                {product.reviewCount} Ratings
-              </span>
-            </div>
-          )}
-          
-          <div className="flex items-end gap-3 mb-6">
-            <span className="text-4xl font-bold text-foreground">₹{product.price.toLocaleString()}</span>
-            {product.originalPrice && product.originalPrice > product.price && (
-              <span className="text-xl text-muted-foreground line-through mb-1">
+        )}
+      </div>
+
+      {/* Main Details */}
+      <div className="bg-white p-4 mb-2">
+        <h1 className="font-bold text-lg text-[#282C3F] mb-1">
+          {product.brand || "NeuShop Brand"}
+        </h1>
+        <h2 className="text-base text-[#696B79] mb-3 leading-snug">
+          {product.name}
+        </h2>
+        
+        <div className="flex items-baseline gap-2 mb-1">
+          <span className="text-2xl font-bold text-[#282C3F]">₹{product.price.toLocaleString()}</span>
+          {product.originalPrice && product.originalPrice > product.price && (
+            <>
+              <span className="text-base text-[#696B79] line-through">
                 ₹{product.originalPrice.toLocaleString()}
               </span>
-            )}
-            <span className="text-sm text-green-600 font-bold mb-1.5 ml-2">Inclusive of all taxes</span>
-          </div>
-          
-          <div className="w-full h-px bg-border my-6"></div>
-          
-          <div className="mb-8">
-            <h3 className="font-bold font-serif text-lg mb-3">Description</h3>
-            <p className="text-muted-foreground leading-relaxed">
-              {product.description || "Premium quality product from NeuShop. Buy now and get the best deals on this exclusive item."}
-            </p>
-          </div>
-          
-          <div className="flex flex-col sm:flex-row gap-4 mb-8">
-            <div className="flex items-center border rounded-full p-1 bg-background h-14 w-full sm:w-32 shrink-0 justify-between">
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="w-10 h-10 rounded-full hover:bg-muted"
-                onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                disabled={quantity <= 1}
-              >
-                <Minus className="w-4 h-4" />
-              </Button>
-              <span className="font-bold text-lg w-8 text-center">{quantity}</span>
-              <Button 
-                variant="ghost" 
-                size="icon" 
-                className="w-10 h-10 rounded-full hover:bg-muted"
-                onClick={() => setQuantity(quantity + 1)}
-              >
-                <Plus className="w-4 h-4" />
-              </Button>
-            </div>
-            
-            <Button 
-              className="h-14 flex-1 rounded-full text-lg font-bold bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/25 transition-all active:scale-[0.98]"
-              onClick={handleAddToCart}
-              disabled={addToCart.isPending || !product.inStock}
+              <span className="text-base font-bold text-[#FF3F6C]">
+                ({Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF)
+              </span>
+            </>
+          )}
+        </div>
+        <p className="text-[#03A685] font-bold text-xs mb-4">inclusive of all taxes</p>
+
+        {/* Action Buttons */}
+        <div className="flex gap-3 mt-6">
+          <button 
+            className="flex-1 bg-[#FF3F6C] text-white font-bold py-3.5 rounded flex items-center justify-center gap-2"
+            onClick={handleAddToCart}
+            disabled={addToCart.isPending || !product.inStock}
+          >
+            <ShoppingBag className="w-5 h-5" />
+            {product.inStock ? "ADD TO BAG" : "OUT OF STOCK"}
+          </button>
+          <button className="flex-1 border border-[#696B79] text-[#282C3F] font-bold py-3.5 rounded flex items-center justify-center gap-2">
+            <Heart className="w-5 h-5" />
+            WISHLIST
+          </button>
+        </div>
+      </div>
+
+      {/* Size Selection */}
+      <div className="bg-white p-4 mb-2">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-bold text-sm uppercase tracking-wide">SELECT SIZE</h3>
+          <span className="text-[#FF3F6C] text-sm font-bold flex items-center gap-1">
+            SIZE CHART <ChevronRight className="w-4 h-4" />
+          </span>
+        </div>
+        
+        <div className="flex gap-3 overflow-x-auto hide-scrollbar">
+          {sizes.map((size) => (
+            <button
+              key={size}
+              onClick={() => setSelectedSize(size)}
+              className={`w-12 h-12 rounded-full border shrink-0 flex items-center justify-center font-bold transition-colors ${
+                selectedSize === size 
+                  ? "border-[#FF3F6C] text-[#FF3F6C]" 
+                  : "border-gray-300 text-[#282C3F] hover:border-[#FF3F6C]"
+              }`}
             >
-              <ShoppingCart className="w-5 h-5 mr-2" />
-              {product.inStock ? "Add to Cart" : "Out of Stock"}
-            </Button>
+              {size}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Delivery */}
+      <div className="bg-white p-4 mb-2">
+        <h3 className="font-bold text-sm uppercase tracking-wide mb-4 flex items-center gap-2">
+          DELIVERY OPTIONS <Truck className="w-5 h-5" />
+        </h3>
+        <div className="flex border rounded overflow-hidden mb-4">
+          <input 
+            type="text" 
+            placeholder="Enter pincode" 
+            className="flex-1 px-3 py-2 outline-none text-sm"
+          />
+          <button className="bg-white text-[#FF3F6C] font-bold px-4 text-sm border-l hover:bg-gray-50">
+            Check
+          </button>
+        </div>
+        <p className="text-xs text-[#696B79]">Please enter PIN code to check delivery time & Pay on Delivery Availability</p>
+        
+        <div className="mt-4 space-y-3 text-sm text-[#282C3F]">
+          <p>100% Original Products</p>
+          <p>Pay on delivery might be available</p>
+          <p>Easy 14 days returns and exchanges</p>
+        </div>
+      </div>
+
+      {/* Product Details */}
+      <div className="bg-white p-4 mb-8">
+        <h3 className="font-bold text-sm uppercase tracking-wide mb-4 flex items-center gap-2">
+          PRODUCT DETAILS <Ruler className="w-5 h-5" />
+        </h3>
+        <p className="text-sm text-[#696B79] leading-relaxed mb-4">
+          {product.description || "Premium quality merchandise from our exclusive collection. Designed for comfort and style to match your everyday needs."}
+        </p>
+        <div className="grid grid-cols-2 gap-y-4 gap-x-6 text-sm">
+          <div>
+            <span className="text-[#696B79] block text-xs mb-1">Brand</span>
+            <span className="text-[#282C3F]">{product.brand || "NeuShop"}</span>
           </div>
-          
-          {/* Trust Badges */}
-          <div className="grid grid-cols-2 gap-4 mt-auto">
-            <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-2xl">
-              <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0 shadow-sm">
-                <Truck className="w-5 h-5 text-primary" />
-              </div>
-              <div className="text-sm font-medium">Free Delivery</div>
-            </div>
-            <div className="flex items-center gap-3 p-4 bg-muted/50 rounded-2xl">
-              <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shrink-0 shadow-sm">
-                <ShieldCheck className="w-5 h-5 text-primary" />
-              </div>
-              <div className="text-sm font-medium">Genuine Product</div>
-            </div>
+          <div>
+            <span className="text-[#696B79] block text-xs mb-1">Category</span>
+            <span className="text-[#282C3F]">{product.categoryName || "Fashion"}</span>
+          </div>
+          <div>
+            <span className="text-[#696B79] block text-xs mb-1">Stock</span>
+            <span className="text-[#282C3F]">{product.inStock ? "Available" : "Out of stock"}</span>
           </div>
         </div>
       </div>
+      
     </div>
   );
 }
