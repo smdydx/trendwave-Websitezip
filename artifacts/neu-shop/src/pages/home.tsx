@@ -298,14 +298,14 @@ function HeroSlider() {
 }
 
 const CAT_ICONS = [
-  { name: "Fashion",     img: "photo-1483985988355-763728e1935b", id: 2 },
-  { name: "Beauty",      img: "photo-1522335789203-aabd1fc54bc9", id: 4 },
-  { name: "Footwear",    img: "photo-1542291026-7eec264c27ff",  id: 7 },
-  { name: "Homeliving",  img: "photo-1555041469-a586c61ea9bc",  id: 3 },
-  { name: "Accessories", img: "photo-1611591437281-460bfbe1220a", id: 2 },
-  { name: "Mobiles",     img: "photo-1610945265064-0e34e5519bbf", id: 8 },
-  { name: "Electronics", img: "photo-1498049794561-7780e7231661", id: 1 },
-  { name: "Sports",      img: "photo-1526401281623-18a4ce85d95d", id: 5 },
+  { name: "Fashion",     img: "photo-1483985988355-763728e1935b", id: 2, accent: "#FF3F6C", from: "#2a0510", to: "#1a020c" },
+  { name: "Beauty",      img: "photo-1522335789203-aabd1fc54bc9", id: 4, accent: "#A78BFA", from: "#130820", to: "#0a0414" },
+  { name: "Footwear",    img: "photo-1542291026-7eec264c27ff",  id: 7, accent: "#F59E0B", from: "#1f1002", to: "#120900" },
+  { name: "Home Living", img: "photo-1555041469-a586c61ea9bc",  id: 3, accent: "#34D399", from: "#041a0d", to: "#021007" },
+  { name: "Accessories", img: "photo-1611591437281-460bfbe1220a", id: 2, accent: "#60A5FA", from: "#030d1f", to: "#010812" },
+  { name: "Mobiles",     img: "photo-1610945265064-0e34e5519bbf", id: 8, accent: "#FB923C", from: "#1e0d02", to: "#120701" },
+  { name: "Electronics", img: "photo-1498049794561-7780e7231661", id: 1, accent: "#38BDF8", from: "#021520", to: "#010c14" },
+  { name: "Sports",      img: "photo-1526401281623-18a4ce85d95d", id: 5, accent: "#4ADE80", from: "#041908", to: "#020f04" },
 ];
 
 const CRAZY_DEALS = [
@@ -420,50 +420,96 @@ export default function Home() {
       {/* ══ S1: HERO COLLAGE SLIDER ══ */}
       <HeroSlider />
 
-      {DIVIDER}
-
-      {/* ══ S2: CATEGORY CHIPS + ICONS ══ */}
-      <div className="bg-white py-4">
-        <div className={W}>
-          {/* Chips */}
-          <div className="overflow-x-auto hide-scrollbar mb-4">
+      {/* ══ S2: DARK CATEGORY STRIP ══ */}
+      <div className="bg-[#0A0A0A] py-5 md:py-8">
+        {/* filter chips */}
+        <div className={`${W} mb-5 md:mb-7`}>
+          <div className="overflow-x-auto hide-scrollbar">
             <div className="flex gap-2 min-w-max">
               {["FOR YOU", "MEGA PRICE DROP", "SUMMER STAPLES", "WHAT'S NEW", "MIN 60% OFF", "NEW ARRIVALS", "TOP BRANDS"].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-1.5 text-xs font-extrabold whitespace-nowrap rounded-full transition-colors ${
-                    activeTab === tab
-                      ? "bg-[#FF3F6C] text-white"
-                      : "bg-[#F5F5F6] text-[#696B79] hover:bg-gray-200"
-                  }`}
+                  className="relative px-4 py-1.5 text-[11px] font-extrabold whitespace-nowrap rounded-full border transition-all duration-200"
+                  style={activeTab === tab
+                    ? { background: "#FF3F6C", color: "#fff", borderColor: "#FF3F6C" }
+                    : { background: "transparent", color: "rgba(255,255,255,0.45)", borderColor: "rgba(255,255,255,0.12)" }
+                  }
                 >
                   {tab}
                 </button>
               ))}
             </div>
           </div>
-          {/* Category icon row */}
+        </div>
+
+        {/* category cards */}
+        <div className={W}>
           <div className="overflow-x-auto hide-scrollbar">
-            <div className="flex gap-4 md:gap-6 lg:gap-8 min-w-max md:min-w-0 md:justify-between">
-              {CAT_ICONS.map((c) => (
-                <Link key={c.name} href={`/products?categoryId=${c.id}`} className="flex flex-col items-center gap-1.5 group">
-                  <div className="w-14 h-14 md:w-18 md:h-18 lg:w-20 lg:h-20 rounded-full overflow-hidden border-2 border-transparent group-hover:border-[#FF3F6C] transition-all p-0.5">
-                    <img
-                      src={`https://images.unsplash.com/${c.img}?w=160&q=80&auto=format&fit=crop`}
-                      alt={c.name}
-                      className="w-full h-full rounded-full object-cover"
+            <div className="flex gap-3 md:gap-4 min-w-max md:min-w-0 md:grid md:grid-cols-8">
+              {CAT_ICONS.map((c, i) => (
+                <motion.div
+                  key={c.name}
+                  initial={{ opacity: 0, y: 24 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-40px" }}
+                  transition={{ delay: i * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <Link
+                    href={`/products?categoryId=${c.id}`}
+                    className="flex flex-col items-center gap-2.5 group w-[72px] md:w-auto"
+                  >
+                    {/* image ring */}
+                    <div
+                      className="relative rounded-full overflow-hidden transition-all duration-300 group-hover:scale-105"
+                      style={{
+                        width: "clamp(60px, 8vw, 80px)",
+                        height: "clamp(60px, 8vw, 80px)",
+                        background: `linear-gradient(135deg, ${c.from}, ${c.to})`,
+                        boxShadow: `0 0 0 2px rgba(255,255,255,0.06), 0 0 20px ${c.accent}00`,
+                      }}
+                    >
+                      {/* accent ring on hover via pseudo with JS */}
+                      <div
+                        className="absolute inset-0 rounded-full transition-all duration-300 group-hover:opacity-100 opacity-0 z-10 pointer-events-none"
+                        style={{ boxShadow: `inset 0 0 0 2.5px ${c.accent}` }}
+                      />
+                      <img
+                        src={`https://images.unsplash.com/${c.img}?w=200&q=80&auto=format&fit=crop`}
+                        alt={c.name}
+                        className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-500"
+                      />
+                      {/* radial glow at bottom */}
+                      <div
+                        className="absolute bottom-0 inset-x-0 h-1/2 opacity-60"
+                        style={{ background: `radial-gradient(ellipse at bottom, ${c.accent}55 0%, transparent 70%)` }}
+                      />
+                    </div>
+                    {/* label */}
+                    <span
+                      className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-center leading-tight transition-colors duration-200"
+                      style={{ color: "rgba(255,255,255,0.5)" }}
+                    >
+                      <span className="group-hover:text-white transition-colors duration-200 block" style={{ color: "inherit" }}>
+                        {c.name}
+                      </span>
+                    </span>
+                    {/* accent dot */}
+                    <div
+                      className="w-1 h-1 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-300 -mt-1.5"
+                      style={{ background: c.accent }}
                     />
-                  </div>
-                  <span className="text-[11px] md:text-xs font-semibold text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors">{c.name}</span>
-                </Link>
+                  </Link>
+                </motion.div>
               ))}
             </div>
           </div>
         </div>
       </div>
 
-      {DIVIDER}
+      {/* subtle separator from dark → white */}
+      <div className="h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
+
 
       {/* ══ S3: CRAZY DEALS ══ */}
       <div className="bg-white py-6 md:py-8">
