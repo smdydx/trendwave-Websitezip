@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { Link, useLocation } from "wouter";
-import { 
-  useGetCart, 
+import {
+  useGetCart,
   getGetCartQueryKey,
-  useCreateOrder
+  useCreateOrder,
 } from "@workspace/api-client-react";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSessionId } from "@/lib/session";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,83 +20,87 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ArrowLeft } from "lucide-react";
+import { CheckCircle2, ChevronRight, CreditCard, Smartphone, Banknote, ShieldCheck, Lock } from "lucide-react";
 
-const checkoutSchema = z.object({
-  name: z.string().min(2, { message: "Name must be at least 2 characters." }),
-  email: z.string().email({ message: "Please enter a valid email address." }),
-  phone: z.string().min(10, { message: "Please enter a valid phone number." }),
-  address: z.string().min(5, { message: "Address is required." }),
-  city: z.string().min(2, { message: "City is required." }),
-  pincode: z.string().min(6, { message: "Valid pincode is required." }),
+const schema = z.object({
+  name: z.string().min(2, "Name must be at least 2 characters"),
+  email: z.string().email("Enter a valid email"),
+  phone: z.string().min(10, "Enter a valid 10-digit phone number"),
+  address: z.string().min(5, "Address is required"),
+  city: z.string().min(2, "City is required"),
+  pincode: z.string().min(6, "Enter a valid 6-digit pincode"),
 });
+
+type FormData = z.infer<typeof schema>;
+
+const PAYMENT_METHODS = [
+  { id: "card", label: "Credit / Debit Card", icon: <CreditCard className="w-5 h-5" /> },
+  { id: "upi", label: "UPI / Google Pay", icon: <Smartphone className="w-5 h-5" /> },
+  { id: "cod", label: "Cash on Delivery", icon: <Banknote className="w-5 h-5" /> },
+];
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
   const sessionId = getSessionId();
   const queryClient = useQueryClient();
   const createOrder = useCreateOrder();
-  
   const [isSuccess, setIsSuccess] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState("card");
+  const [activeStep, setActiveStep] = useState<1 | 2>(1);
 
   const { data: cart, isLoading } = useGetCart(
     { sessionId },
     { query: { enabled: !!sessionId, queryKey: getGetCartQueryKey({ sessionId }) } }
   );
 
-  const form = useForm<z.infer<typeof checkoutSchema>>({
-    resolver: zodResolver(checkoutSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phone: "",
-      address: "",
-      city: "",
-      pincode: "",
-    },
+  const form = useForm<FormData>({
+    resolver: zodResolver(schema),
+    defaultValues: { name: "", email: "", phone: "", address: "", city: "", pincode: "" },
   });
 
-  const onSubmit = (values: z.infer<typeof checkoutSchema>) => {
+  const onSubmit = (values: FormData) => {
     createOrder.mutate(
-      { 
-        data: { 
-          sessionId, 
-          ...values 
-        } 
-      },
+      { data: { sessionId, ...values } },
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
           setIsSuccess(true);
-        }
+        },
       }
     );
   };
 
   if (isSuccess) {
     return (
-      <div className="container mx-auto px-4 py-20 flex flex-col items-center justify-center text-center">
-        <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-6">
-          <CheckCircle2 className="w-12 h-12 text-green-600" />
+      <div className="min-h-[80vh] flex flex-col items-center justify-center text-center p-6">
+        <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-6 animate-bounce">
+          <CheckCircle2 className="w-14 h-14 text-green-500" />
         </div>
-        <h1 className="text-4xl font-bold font-serif mb-4">Order Confirmed!</h1>
-        <p className="text-muted-foreground max-w-md mb-8 text-lg">
-          Thank you for shopping with NeuShop. Your order has been placed successfully and will be delivered soon.
+        <h1 className="text-3xl md:text-4xl font-extrabold text-[#282C3F] mb-3">Order Confirmed! 🎉</h1>
+        <p className="text-[#696B79] max-w-md mb-2 text-base">
+          Thank you for shopping with NeuShop! Your order has been placed successfully.
         </p>
-        <Link href="/">
-          <Button size="lg" className="rounded-full px-8 font-bold">Continue Shopping</Button>
-        </Link>
+        <p className="text-[#696B79] text-sm mb-8">
+          Estimated delivery: <span className="font-bold text-[#282C3F]">2–4 business days</span>
+        </p>
+        <div className="flex gap-3">
+          <Link href="/" className="bg-[#FF3F6C] text-white font-extrabold px-8 py-3.5 rounded text-sm hover:bg-[#e83560] transition-colors">
+            CONTINUE SHOPPING
+          </Link>
+          <Link href="/products" className="border border-[#282C3F] text-[#282C3F] font-extrabold px-8 py-3.5 rounded text-sm hover:bg-gray-50 transition-colors">
+            BROWSE MORE
+          </Link>
+        </div>
       </div>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8">
-        <Skeleton className="w-48 h-8 mb-8" />
+      <div className="max-w-screen-xl mx-auto px-4 md:px-10 py-8">
         <div className="flex flex-col lg:flex-row gap-8">
-          <Skeleton className="w-full lg:w-2/3 h-[500px] rounded-3xl" />
-          <Skeleton className="w-full lg:w-1/3 h-64 rounded-3xl" />
+          <Skeleton className="w-full lg:w-2/3 h-[500px] rounded-sm" />
+          <Skeleton className="w-full lg:w-1/3 h-64 rounded-sm" />
         </div>
       </div>
     );
@@ -108,155 +111,238 @@ export default function Checkout() {
     return null;
   }
 
-  return (
-    <div className="container mx-auto px-4 py-8">
-      <Link href="/cart" className="inline-flex items-center text-sm font-medium text-muted-foreground hover:text-primary mb-6 transition-colors">
-        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Cart
-      </Link>
-      
-      <h1 className="text-3xl font-bold font-serif mb-8">Checkout</h1>
-      
-      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
-        {/* Delivery Form */}
-        <div className="w-full lg:w-2/3">
-          <div className="bg-card border rounded-3xl p-6 md:p-8">
-            <h2 className="text-xl font-bold font-serif mb-6">Delivery Information</h2>
-            
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Full Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="John Doe" {...field} className="rounded-xl bg-muted/50" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email Address</FormLabel>
-                        <FormControl>
-                          <Input type="email" placeholder="john@example.com" {...field} className="rounded-xl bg-muted/50" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="phone"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Phone Number</FormLabel>
-                        <FormControl>
-                          <Input placeholder="+91 9876543210" {...field} className="rounded-xl bg-muted/50" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="pincode"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Pincode</FormLabel>
-                        <FormControl>
-                          <Input placeholder="400001" {...field} className="rounded-xl bg-muted/50" />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-                
-                <FormField
-                  control={form.control}
-                  name="address"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Street Address</FormLabel>
-                      <FormControl>
-                        <Input placeholder="House/Flat No., Building Name, Street" {...field} className="rounded-xl bg-muted/50" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={form.control}
-                  name="city"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>City</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Mumbai" {...field} className="rounded-xl bg-muted/50" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+  const originalTotal = cart.subtotal * 1.5;
+  const saved = originalTotal - cart.subtotal;
 
-                <Button 
-                  type="submit" 
-                  className="w-full h-14 rounded-full text-lg font-bold bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20 transition-all mt-8"
-                  disabled={createOrder.isPending}
+  return (
+    <div className="bg-[#F5F5F6] min-h-[100dvh] pb-10">
+      {/* Breadcrumb */}
+      <div className="hidden md:flex items-center gap-1 bg-white border-b px-10 py-3 max-w-screen-2xl mx-auto text-xs text-[#696B79]">
+        <Link href="/" className="hover:text-[#FF3F6C]">Home</Link>
+        <ChevronRight className="w-3 h-3" />
+        <Link href="/cart" className="hover:text-[#FF3F6C]">Bag</Link>
+        <ChevronRight className="w-3 h-3" />
+        <span className="font-semibold text-[#282C3F]">Checkout</span>
+      </div>
+
+      {/* Step progress */}
+      <div className="bg-white border-b">
+        <div className="max-w-screen-2xl mx-auto px-4 md:px-10 py-4">
+          <div className="flex items-center gap-0 max-w-md">
+            {[
+              { n: 1, label: "Delivery Address" },
+              { n: 2, label: "Payment" },
+            ].map((step, i) => (
+              <React.Fragment key={step.n}>
+                <button
+                  onClick={() => setActiveStep(step.n as 1 | 2)}
+                  className={`flex items-center gap-2 transition-colors ${activeStep >= step.n ? "text-[#FF3F6C]" : "text-[#696B79]"}`}
                 >
-                  {createOrder.isPending ? "Processing..." : `Place Order (₹${cart.total.toLocaleString()})`}
-                </Button>
-              </form>
-            </Form>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold border-2 transition-colors ${activeStep >= step.n ? "bg-[#FF3F6C] border-[#FF3F6C] text-white" : "border-gray-300 text-gray-400"}`}>
+                    {step.n}
+                  </div>
+                  <span className="text-sm font-bold hidden sm:block">{step.label}</span>
+                </button>
+                {i < 1 && <div className="flex-1 h-0.5 mx-3 bg-gray-200"><div className={`h-full bg-[#FF3F6C] transition-all ${activeStep > step.n ? "w-full" : "w-0"}`} /></div>}
+              </React.Fragment>
+            ))}
           </div>
         </div>
+      </div>
 
-        {/* Order Summary */}
-        <div className="w-full lg:w-1/3">
-          <div className="bg-muted/30 border rounded-3xl p-6 lg:p-8 sticky top-24">
-            <h2 className="text-xl font-bold font-serif mb-6">In Your Cart</h2>
-            
-            <div className="space-y-4 mb-6">
-              {cart.items.map((item) => (
-                <div key={item.id} className="flex gap-4">
-                  <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted shrink-0 border">
-                    <img src={item.imageUrl} alt={item.productName} className="w-full h-full object-cover" />
-                  </div>
-                  <div className="flex-1 flex flex-col justify-center">
-                    <h4 className="font-bold text-sm line-clamp-1">{item.productName}</h4>
-                    <div className="text-sm text-muted-foreground">Qty: {item.quantity}</div>
-                    <div className="font-bold text-sm">₹{item.price.toLocaleString()}</div>
-                  </div>
+      <div className="max-w-screen-2xl mx-auto px-4 md:px-10 py-6">
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-10">
+
+          {/* Left: Form */}
+          <div className="flex-1 min-w-0 space-y-4">
+            {/* Step 1: Delivery */}
+            <div className={`bg-white rounded-sm border ${activeStep === 1 ? "border-[#FF3F6C]" : "border-gray-200"} overflow-hidden`}>
+              <div
+                className="flex items-center justify-between px-5 py-4 cursor-pointer"
+                onClick={() => setActiveStep(1)}
+              >
+                <h2 className="font-extrabold text-sm uppercase tracking-wide text-[#282C3F] flex items-center gap-2">
+                  <span className="w-6 h-6 bg-[#FF3F6C] text-white rounded-full flex items-center justify-center text-xs font-extrabold">1</span>
+                  Delivery Address
+                </h2>
+                {activeStep !== 1 && <span className="text-xs text-[#FF3F6C] font-bold">CHANGE</span>}
+              </div>
+
+              {activeStep === 1 && (
+                <div className="px-5 pb-6 border-t border-gray-100">
+                  <Form {...form}>
+                    <form className="space-y-4 pt-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField control={form.control} name="name" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wide text-[#696B79]">Full Name</FormLabel>
+                            <FormControl><Input placeholder="Rahul Sharma" {...field} className="rounded-sm bg-[#F5F5F6] border-gray-200 focus:border-[#282C3F] focus:bg-white" /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="phone" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wide text-[#696B79]">Phone Number</FormLabel>
+                            <FormControl><Input placeholder="+91 9876543210" {...field} className="rounded-sm bg-[#F5F5F6] border-gray-200 focus:border-[#282C3F] focus:bg-white" /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="email" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wide text-[#696B79]">Email Address</FormLabel>
+                            <FormControl><Input type="email" placeholder="rahul@example.com" {...field} className="rounded-sm bg-[#F5F5F6] border-gray-200 focus:border-[#282C3F] focus:bg-white" /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                        <FormField control={form.control} name="pincode" render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs font-bold uppercase tracking-wide text-[#696B79]">Pincode</FormLabel>
+                            <FormControl><Input placeholder="400001" {...field} className="rounded-sm bg-[#F5F5F6] border-gray-200 focus:border-[#282C3F] focus:bg-white" /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )} />
+                      </div>
+                      <FormField control={form.control} name="address" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase tracking-wide text-[#696B79]">Street Address</FormLabel>
+                          <FormControl><Input placeholder="House No., Building, Street Name" {...field} className="rounded-sm bg-[#F5F5F6] border-gray-200 focus:border-[#282C3F] focus:bg-white" /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <FormField control={form.control} name="city" render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="text-xs font-bold uppercase tracking-wide text-[#696B79]">City</FormLabel>
+                          <FormControl><Input placeholder="Mumbai" {...field} className="rounded-sm bg-[#F5F5F6] border-gray-200 focus:border-[#282C3F] focus:bg-white" /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )} />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await form.trigger(["name", "phone", "email", "pincode", "address", "city"]);
+                          if (ok) setActiveStep(2);
+                        }}
+                        className="w-full bg-[#FF3F6C] text-white font-extrabold py-3.5 rounded text-sm uppercase tracking-widest hover:bg-[#e83560] transition-colors mt-2"
+                      >
+                        CONTINUE TO PAYMENT
+                      </button>
+                    </form>
+                  </Form>
                 </div>
-              ))}
+              )}
             </div>
-            
-            <div className="w-full h-px bg-border mb-6"></div>
-            
-            <div className="space-y-3 mb-6 text-sm font-medium">
-              <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal</span>
-                <span className="text-foreground">₹{cart.subtotal.toLocaleString()}</span>
+
+            {/* Step 2: Payment */}
+            <div className={`bg-white rounded-sm border ${activeStep === 2 ? "border-[#FF3F6C]" : "border-gray-200 opacity-60"} overflow-hidden`}>
+              <div className="flex items-center justify-between px-5 py-4">
+                <h2 className="font-extrabold text-sm uppercase tracking-wide text-[#282C3F] flex items-center gap-2">
+                  <span className="w-6 h-6 bg-[#FF3F6C] text-white rounded-full flex items-center justify-center text-xs font-extrabold">2</span>
+                  Payment Method
+                </h2>
               </div>
-              <div className="flex justify-between text-muted-foreground">
-                <span>Delivery</span>
-                <span className="text-green-600 font-bold">FREE</span>
-              </div>
+
+              {activeStep === 2 && (
+                <div className="px-5 pb-6 border-t border-gray-100 space-y-3 pt-4">
+                  {PAYMENT_METHODS.map((pm) => (
+                    <label
+                      key={pm.id}
+                      className={`flex items-center gap-3 p-3.5 border rounded-sm cursor-pointer transition-colors ${paymentMethod === pm.id ? "border-[#FF3F6C] bg-[#FFF0F3]" : "border-gray-200 hover:border-gray-300"}`}
+                    >
+                      <input
+                        type="radio"
+                        name="payment"
+                        value={pm.id}
+                        checked={paymentMethod === pm.id}
+                        onChange={() => setPaymentMethod(pm.id)}
+                        className="accent-[#FF3F6C]"
+                      />
+                      <span className={paymentMethod === pm.id ? "text-[#FF3F6C]" : "text-[#282C3F]"}>{pm.icon}</span>
+                      <span className="font-bold text-sm text-[#282C3F]">{pm.label}</span>
+                    </label>
+                  ))}
+
+                  {paymentMethod === "card" && (
+                    <div className="border border-gray-200 rounded-sm p-4 space-y-3 mt-2">
+                      <Input placeholder="Card Number (1234 5678 9012 3456)" className="rounded-sm" />
+                      <div className="grid grid-cols-2 gap-3">
+                        <Input placeholder="MM/YY" className="rounded-sm" />
+                        <Input placeholder="CVV" className="rounded-sm" />
+                      </div>
+                    </div>
+                  )}
+                  {paymentMethod === "upi" && (
+                    <div className="border border-gray-200 rounded-sm p-4 mt-2">
+                      <Input placeholder="Enter UPI ID (e.g. rahul@ybl)" className="rounded-sm" />
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 text-xs text-[#696B79] mt-2">
+                    <Lock className="w-3.5 h-3.5 text-[#03A685]" />
+                    <span>Your payment info is encrypted and 100% secure.</span>
+                  </div>
+
+                  <Form {...form}>
+                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                      <button
+                        type="submit"
+                        disabled={createOrder.isPending}
+                        className="w-full bg-[#FF3F6C] text-white font-extrabold py-4 rounded text-sm uppercase tracking-widest hover:bg-[#e83560] transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                      >
+                        {createOrder.isPending ? "Placing Order..." : `PAY ₹${Math.round(cart.total).toLocaleString()}`}
+                      </button>
+                    </form>
+                  </Form>
+                </div>
+              )}
             </div>
-            
-            <div className="w-full h-px bg-border mb-6"></div>
-            
-            <div className="flex justify-between items-center">
-              <span className="text-lg font-bold">Total to Pay</span>
-              <span className="text-2xl font-bold text-primary">₹{cart.total.toLocaleString()}</span>
+          </div>
+
+          {/* Right: Order Summary */}
+          <div className="lg:w-96 shrink-0">
+            <div className="bg-white rounded-sm border p-5 sticky top-[120px]">
+              <h3 className="font-extrabold text-xs uppercase tracking-widest text-[#696B79] mb-4 pb-3 border-b">
+                ORDER SUMMARY ({cart.itemCount} items)
+              </h3>
+
+              <div className="space-y-3 mb-4 max-h-48 overflow-y-auto">
+                {cart.items.map((item) => (
+                  <div key={item.id} className="flex gap-3">
+                    <div className="w-14 h-18 rounded-sm overflow-hidden bg-[#F5F5F6] shrink-0 border">
+                      <img src={item.imageUrl} alt={item.productName} className="w-full h-full object-cover" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="font-bold text-sm text-[#282C3F] truncate">{item.productName}</div>
+                      <div className="text-xs text-[#696B79]">Qty: {item.quantity}</div>
+                      <div className="font-extrabold text-sm text-[#282C3F]">₹{item.price.toLocaleString()}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border-t pt-4 space-y-2.5 text-sm mb-4">
+                <div className="flex justify-between text-[#282C3F]">
+                  <span>Total MRP</span>
+                  <span>₹{Math.round(originalTotal).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-[#282C3F]">
+                  <span>Discount</span>
+                  <span className="text-[#03A685] font-bold">−₹{Math.round(saved).toLocaleString()}</span>
+                </div>
+                <div className="flex justify-between text-[#282C3F]">
+                  <span>Delivery</span>
+                  <span className="text-[#03A685] font-bold">FREE</span>
+                </div>
+              </div>
+
+              <div className="border-t pt-4 flex justify-between items-center font-extrabold text-base text-[#282C3F]">
+                <span>Total Amount</span>
+                <span>₹{Math.round(cart.total).toLocaleString()}</span>
+              </div>
+
+              <div className="mt-4 flex items-center gap-2 text-xs text-[#696B79] bg-[#F5F5F6] rounded-sm p-3">
+                <ShieldCheck className="w-4 h-4 text-[#03A685] shrink-0" />
+                Safe & Secure Payments · 100% Authentic Products · Easy Returns
+              </div>
             </div>
           </div>
         </div>
