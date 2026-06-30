@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   useListBanners,
   useListCategories,
@@ -8,18 +9,293 @@ import {
 } from "@workspace/api-client-react";
 import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronRight, Truck, RefreshCcw, ShieldCheck, CreditCard } from "lucide-react";
+import { ChevronRight, ChevronLeft, Truck, RefreshCcw, ShieldCheck, CreditCard } from "lucide-react";
 
 /* ─── helpers ─── */
 const W = "max-w-screen-2xl mx-auto px-4 md:px-8 lg:px-10";
 const DIVIDER = <div className="h-3 bg-[#F5F5F6] w-full" />;
 
-/* ─── static data ─── */
-const SLIDES = [
-  { img: "photo-1607082348824-0a96f2a4b9da", title: "NEW SEASON SALE", sub: "Up to 70% OFF on Fashion & Electronics", cta: "SHOP NOW", color: "from-black/70" },
-  { img: "photo-1483985988355-763728e1935b", title: "TRENDING FASHION", sub: "Shop the latest styles from top brands", cta: "EXPLORE NOW", color: "from-purple-900/70" },
-  { img: "photo-1498049794561-7780e7231661", title: "TOP ELECTRONICS", sub: "Best prices on mobiles, laptops & more", cta: "BUY NOW", color: "from-blue-900/70" },
+/* ─── HERO COLLAGE SLIDES ─── */
+const HERO_SLIDES = [
+  {
+    id: 0,
+    bgFrom: "#0d0208",
+    bgTo: "#1a0512",
+    accent: "#FF3F6C",
+    tag: "NEUSHOP EXCLUSIVE · NEW SEASON",
+    lines: ["FASHION", "SALE UP TO", "70% OFF"],
+    sub: "Top brands · Trending styles · Free delivery",
+    cta: "SHOP FASHION",
+    href: "/products?categoryId=2",
+    main:   "photo-1483985988355-763728e1935b",
+    side1:  "photo-1529139574466-a303027c1d8b",
+    side2:  "photo-1542291026-7eec264c27ff",
+    floatImg: "photo-1611591437281-460bfbe1220a",
+  },
+  {
+    id: 1,
+    bgFrom: "#03060f",
+    bgTo: "#060d20",
+    accent: "#60A5FA",
+    tag: "MEGA TECH SALE · LIMITED TIME",
+    lines: ["TOP TECH", "BEST PRICES", "ON GADGETS"],
+    sub: "Mobiles · Laptops · Headphones · Cameras",
+    cta: "SHOP ELECTRONICS",
+    href: "/products?categoryId=1",
+    main:   "photo-1498049794561-7780e7231661",
+    side1:  "photo-1610945265064-0e34e5519bbf",
+    side2:  "photo-1491933382434-500287f9b54b",
+    floatImg: "photo-1585386959984-a4155224a1ad",
+  },
+  {
+    id: 2,
+    bgFrom: "#060210",
+    bgTo: "#110420",
+    accent: "#A78BFA",
+    tag: "BEAUTY BONANZA · EXCLUSIVE OFFERS",
+    lines: ["BEAUTY &", "SKINCARE", "UP TO 60% OFF"],
+    sub: "Skincare · Haircare · Makeup · Fragrance",
+    cta: "SHOP BEAUTY",
+    href: "/products?categoryId=4",
+    main:   "photo-1522335789203-aabd1fc54bc9",
+    side1:  "photo-1556228720-195a672e8a03",
+    side2:  "photo-1503236823255-170f4bed4a76",
+    floatImg: "photo-1523293182086-7651a899d37f",
+  },
+  {
+    id: 3,
+    bgFrom: "#030a04",
+    bgTo: "#071410",
+    accent: "#34D399",
+    tag: "SPORTS SEASON · GEAR UP NOW",
+    lines: ["SPORTS &", "FITNESS GEAR", "FLAT 40% OFF"],
+    sub: "Running · Training · Outdoor · Yoga",
+    cta: "SHOP SPORTS",
+    href: "/products?categoryId=5",
+    main:   "photo-1526401281623-18a4ce85d95d",
+    side1:  "photo-1491553895911-0055eca6402d",
+    side2:  "photo-1517963879433-6ad2b056d712",
+    floatImg: "photo-1550259979-ed79b48d2a30",
+  },
 ];
+
+const SLIDE_DURATION = 4800;
+
+/* ─── HERO COLLAGE SLIDER COMPONENT ─── */
+const textVariants = {
+  hidden: { opacity: 0, y: 28 },
+  show: (i: number) => ({ opacity: 1, y: 0, transition: { delay: 0.15 + i * 0.1, duration: 0.55, ease: [0.22, 1, 0.36, 1] } }),
+};
+
+const imgVariants = {
+  hidden: { opacity: 0, scale: 1.08 },
+  show: (i: number) => ({ opacity: 1, scale: 1, transition: { delay: 0.1 + i * 0.12, duration: 0.7, ease: [0.22, 1, 0.36, 1] } }),
+};
+
+function HeroSlider() {
+  const [cur, setCur] = useState(0);
+  const [prog, setProg] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const progRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const TICK = 50;
+
+  const go = (i: number) => { setCur(i); setProg(0); };
+  const prev = () => go((cur - 1 + HERO_SLIDES.length) % HERO_SLIDES.length);
+  const next = () => go((cur + 1) % HERO_SLIDES.length);
+
+  useEffect(() => {
+    if (paused) return;
+    progRef.current = setInterval(() => {
+      setProg((p) => {
+        if (p >= 100) { setCur((c) => (c + 1) % HERO_SLIDES.length); return 0; }
+        return p + (TICK / SLIDE_DURATION) * 100;
+      });
+    }, TICK);
+    return () => { if (progRef.current) clearInterval(progRef.current); };
+  }, [paused, cur]);
+
+  const s = HERO_SLIDES[cur];
+
+  return (
+    <div
+      className="relative w-full overflow-hidden select-none"
+      style={{ height: "clamp(260px, 52vw, 620px)" }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={cur}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+          className="absolute inset-0 flex"
+          style={{ background: `linear-gradient(135deg, ${s.bgFrom} 0%, ${s.bgTo} 100%)` }}
+        >
+          {/* ── grain overlay ── */}
+          <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
+            style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")", backgroundSize: "200px 200px" }}
+          />
+
+          {/* ── left: text panel ── */}
+          <div className="relative z-10 flex flex-col justify-center pl-5 sm:pl-8 md:pl-12 lg:pl-20 pr-2 w-[44%] sm:w-[42%] md:w-[40%]">
+            <motion.p
+              custom={0} variants={textVariants} initial="hidden" animate="show"
+              className="text-[10px] sm:text-xs font-bold tracking-[0.2em] uppercase mb-2 sm:mb-3"
+              style={{ color: s.accent }}
+            >
+              {s.tag}
+            </motion.p>
+            <div className="mb-3 sm:mb-4">
+              {s.lines.map((line, i) => (
+                <motion.div
+                  key={line} custom={i + 1} variants={textVariants} initial="hidden" animate="show"
+                  className="font-black uppercase leading-none text-white"
+                  style={{ fontSize: "clamp(1.4rem, 4.2vw, 4rem)", lineHeight: 1.05, letterSpacing: "-0.02em" }}
+                >
+                  {i === 1
+                    ? <span style={{ WebkitTextStroke: `1px ${s.accent}`, color: "transparent" }}>{line}</span>
+                    : line}
+                </motion.div>
+              ))}
+            </div>
+            <motion.p
+              custom={4} variants={textVariants} initial="hidden" animate="show"
+              className="text-white/50 text-[10px] sm:text-xs md:text-sm font-medium mb-4 sm:mb-6 hidden sm:block"
+            >
+              {s.sub}
+            </motion.p>
+            <motion.div custom={5} variants={textVariants} initial="hidden" animate="show">
+              <Link
+                href={s.href}
+                className="inline-flex items-center gap-2 font-extrabold uppercase tracking-widest text-[10px] sm:text-xs px-4 sm:px-6 py-2 sm:py-3 transition-all duration-200 hover:gap-3"
+                style={{ background: s.accent, color: "#fff" }}
+              >
+                {s.cta} <ChevronRight className="w-3 h-3 sm:w-4 sm:h-4" />
+              </Link>
+            </motion.div>
+          </div>
+
+          {/* ── right: collage images ── */}
+          <div className="relative flex-1 flex gap-1.5 sm:gap-2 md:gap-3 p-2 sm:p-3 md:p-4 lg:p-6 overflow-hidden">
+            {/* main large image */}
+            <motion.div
+              custom={0} variants={imgVariants} initial="hidden" animate="show"
+              className="relative flex-[2] rounded-lg overflow-hidden min-w-0"
+              style={{ boxShadow: `0 0 60px ${s.accent}22` }}
+            >
+              <img
+                src={`https://images.unsplash.com/${s.main}?w=800&q=85&auto=format&fit=crop`}
+                alt="hero"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${s.bgFrom}99 0%, transparent 60%)` }} />
+            </motion.div>
+
+            {/* side stack */}
+            <div className="flex flex-col gap-1.5 sm:gap-2 md:gap-3 flex-1 min-w-0">
+              <motion.div
+                custom={1} variants={imgVariants} initial="hidden" animate="show"
+                className="relative flex-1 rounded-lg overflow-hidden"
+                style={{ boxShadow: `0 0 40px ${s.accent}18` }}
+              >
+                <img
+                  src={`https://images.unsplash.com/${s.side1}?w=400&q=80&auto=format&fit=crop`}
+                  alt="side 1"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${s.bgFrom}88 0%, transparent 50%)` }} />
+                {/* floating accent badge */}
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.6, type: "spring", stiffness: 300, damping: 20 }}
+                  className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 text-[8px] sm:text-[10px] font-black uppercase px-1.5 sm:px-2 py-0.5 sm:py-1 rounded"
+                  style={{ background: s.accent, color: "#fff" }}
+                >
+                  HOT
+                </motion.div>
+              </motion.div>
+
+              <motion.div
+                custom={2} variants={imgVariants} initial="hidden" animate="show"
+                className="relative flex-1 rounded-lg overflow-hidden"
+                style={{ boxShadow: `0 0 40px ${s.accent}18` }}
+              >
+                <img
+                  src={`https://images.unsplash.com/${s.side2}?w=400&q=80&auto=format&fit=crop`}
+                  alt="side 2"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${s.bgFrom}88 0%, transparent 50%)` }} />
+              </motion.div>
+
+              {/* floating pill — desktop only */}
+              <motion.div
+                custom={3} variants={imgVariants} initial="hidden" animate="show"
+                className="relative flex-1 rounded-lg overflow-hidden hidden md:block"
+              >
+                <img
+                  src={`https://images.unsplash.com/${s.floatImg}?w=400&q=80&auto=format&fit=crop`}
+                  alt="accent"
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0" style={{ background: `linear-gradient(to top, ${s.bgFrom}88 0%, transparent 50%)` }} />
+              </motion.div>
+            </div>
+          </div>
+
+          {/* ── decorative accent line ── */}
+          <div
+            className="absolute left-0 top-[15%] w-1 h-[70%] rounded-r-full hidden md:block"
+            style={{ background: `linear-gradient(to bottom, transparent, ${s.accent}, transparent)` }}
+          />
+        </motion.div>
+      </AnimatePresence>
+
+      {/* ── arrow nav ── */}
+      <button
+        onClick={prev}
+        className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center backdrop-blur-md border border-white/10 bg-black/30 text-white hover:bg-black/60 transition-all"
+      >
+        <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+      </button>
+      <button
+        onClick={next}
+        className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-20 w-7 h-7 sm:w-9 sm:h-9 rounded-full flex items-center justify-center backdrop-blur-md border border-white/10 bg-black/30 text-white hover:bg-black/60 transition-all"
+      >
+        <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+      </button>
+
+      {/* ── bottom: dots + progress ── */}
+      <div className="absolute bottom-0 inset-x-0 z-20">
+        {/* progress bar */}
+        <div className="h-[2px] bg-white/10 w-full">
+          <motion.div
+            className="h-full"
+            style={{ width: `${prog}%`, background: s.accent }}
+            transition={{ ease: "linear" }}
+          />
+        </div>
+        {/* dots */}
+        <div className="flex items-center justify-center gap-2 py-2 sm:py-3">
+          {HERO_SLIDES.map((hs, i) => (
+            <button
+              key={i}
+              onClick={() => go(i)}
+              className="rounded-full transition-all duration-300"
+              style={{
+                width: i === cur ? 24 : 6,
+                height: 6,
+                background: i === cur ? hs.accent : "rgba(255,255,255,0.3)",
+              }}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const CAT_ICONS = [
   { name: "Fashion",     img: "photo-1483985988355-763728e1935b", id: 2 },
@@ -119,15 +395,8 @@ export default function Home() {
   const { data: featuredProducts, isLoading: loadingFeatured } = useGetFeaturedProducts();
   const { data: newArrivals, isLoading: loadingNew } = useGetNewArrivals();
 
-  const [slide, setSlide] = useState(0);
   const [timeLeft, setTimeLeft] = useState({ h: 2, m: 45, s: 30 });
   const [activeTab, setActiveTab] = useState("FOR YOU");
-
-  /* hero carousel */
-  useEffect(() => {
-    const t = setInterval(() => setSlide((p) => (p + 1) % SLIDES.length), 3500);
-    return () => clearInterval(t);
-  }, []);
 
   /* countdown */
   useEffect(() => {
@@ -148,40 +417,8 @@ export default function Home() {
   return (
     <div className="flex flex-col bg-white">
 
-      {/* ══ S1: HERO BANNER ══ */}
-      <div className="relative w-full h-52 sm:h-72 md:h-96 lg:h-[480px] xl:h-[540px] overflow-hidden bg-gray-900">
-        {SLIDES.map((s, i) => (
-          <div
-            key={i}
-            className={`absolute inset-0 transition-opacity duration-700 ${i === slide ? "opacity-100" : "opacity-0"}`}
-          >
-            <img
-              src={`https://images.unsplash.com/${s.img}?w=1600&q=85&auto=format&fit=crop`}
-              alt={s.title}
-              className="w-full h-full object-cover"
-            />
-            <div className={`absolute inset-0 bg-gradient-to-r ${s.color} to-transparent`} />
-            <div className="absolute inset-0 flex flex-col justify-end pb-8 md:pb-14 lg:pb-20 px-6 md:px-12 lg:px-20">
-              <div className="max-w-screen-2xl mx-auto w-full">
-                <p className="text-white/70 text-xs md:text-sm font-semibold uppercase tracking-widest mb-2">NeuShop Exclusive</p>
-                <h1 className="text-white font-extrabold text-2xl sm:text-3xl md:text-5xl lg:text-6xl uppercase leading-none mb-2 md:mb-3">{s.title}</h1>
-                <p className="text-white/90 text-sm md:text-lg lg:text-xl mb-4 md:mb-6 font-medium">{s.sub}</p>
-                <Link href="/products" className="inline-block bg-[#FF3F6C] text-white font-extrabold text-xs md:text-sm uppercase tracking-widest px-6 md:px-8 py-2.5 md:py-3 hover:bg-[#e83560] transition-colors">
-                  {s.cta}
-                </Link>
-              </div>
-            </div>
-          </div>
-        ))}
-        {/* dots */}
-        <div className="absolute bottom-3 md:bottom-5 left-1/2 -translate-x-1/2 flex gap-2">
-          {SLIDES.map((_, i) => (
-            <button key={i} onClick={() => setSlide(i)}
-              className={`rounded-full transition-all ${i === slide ? "w-6 h-2 bg-white" : "w-2 h-2 bg-white/50"}`}
-            />
-          ))}
-        </div>
-      </div>
+      {/* ══ S1: HERO COLLAGE SLIDER ══ */}
+      <HeroSlider />
 
       {DIVIDER}
 
