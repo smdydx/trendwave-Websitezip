@@ -1,10 +1,11 @@
-# [Project name]
+# NeuShop
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A modern full-stack Indian ecommerce super-app inspired by Tata Neu and Myntra. Multi-category shopping with cart, checkout, and product discovery across Electronics, Fashion, Mobiles, Beauty, Sports, and more.
 
 ## Run & Operate
 
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/neu-shop run dev` — run the frontend
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
@@ -14,6 +15,7 @@ _Replace the heading above with the project's name, and this line with one sente
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite, TailwindCSS, Framer Motion, wouter
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
@@ -22,23 +24,36 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/api-spec/openapi.yaml` — OpenAPI spec (source of truth)
+- `lib/db/src/schema/products.ts` — all DB tables (products, categories, banners, cart_items, orders, order_items)
+- `artifacts/api-server/src/routes/` — all API route handlers
+- `artifacts/neu-shop/src/` — React frontend
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Cart uses a UUID sessionId stored in localStorage — no auth required
+- Products use Drizzle ORM with explicit numeric parsing (Drizzle returns numeric columns as strings)
+- Route handlers split by domain: products, categories, banners, cart, orders, stats
+- Frontend uses `@workspace/api-client-react` generated hooks exclusively for all API calls
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Home page with hero banner carousel, category browsing, featured/new products, stats
+- Product listing with filters (category, price, sort) and search
+- Product detail page with add-to-cart
+- Cart management with quantity controls and order summary
+- Checkout with delivery form and order confirmation
+- 17 seeded products across 8 categories; 3 hero banners
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+_Populate as you build._
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Drizzle returns `numeric` columns as strings — always parseFloat before returning from routes
+- Run `pnpm run typecheck:libs` after changing any `lib/*` package before checking artifacts
+- `noImplicitReturns: true` is set — all route handlers need explicit `return;` after early exits (not `return res.status().json()`)
 
 ## Pointers
 
