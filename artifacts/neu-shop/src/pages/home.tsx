@@ -692,46 +692,117 @@ export default function Home() {
 
       {DIVIDER}
 
-      {/* ══ S10: BRANDS IN SPOTLIGHT ══ */}
-      <div className="bg-white py-6 md:py-8">
+      {/* ══ S10: BRANDS IN SPOTLIGHT — dark editorial ══ */}
+      <div className="bg-[#080808] py-8 md:py-14">
         <div className={W}>
-          <SectionHeader title="Brands in Spotlight" badge="AD" />
-          <div className="grid grid-cols-2 gap-3 md:gap-4 mb-6 md:mb-8">
+
+          {/* header */}
+          <div className="flex items-end justify-between mb-6 md:mb-10">
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.3em] uppercase text-[#FF3F6C] mb-1.5">Featured · Sponsored</p>
+              <h2 className="text-2xl md:text-4xl font-black uppercase tracking-tight text-white leading-none">
+                Brands in <span style={{ WebkitTextStroke: "1px #FF3F6C", color: "transparent" }}>Spotlight</span>
+              </h2>
+            </div>
+            <Link href="/products"
+              className="hidden sm:flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-white/40 hover:text-white transition-colors border border-white/10 hover:border-white/30 px-4 py-2 rounded-full"
+            >
+              All Brands <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {/* bento grid */}
+          <div className="grid grid-cols-2 md:grid-cols-12 grid-rows-[auto] gap-2 md:gap-3">
+
+            {/* card 1 — tall hero (spans 2 rows on md) */}
             {[
-              { img: "photo-1558769132-cb1aea458c5e", brand: "INDDUS",  disc: "Min. 50% Off", sub: "Timeless Ethnic Styles" },
-              { img: "photo-1583391733981-8498408ee4b6", brand: "BIBA", disc: "Up To 80% Off", sub: "Ethnic Wear" },
-            ].map((p, i) => (
-              <Link key={i} href="/products" className="relative overflow-hidden block bg-gray-100 aspect-[2/3] md:aspect-[3/4] group">
-                <img
-                  src={`https://images.unsplash.com/${p.img}?w=700&q=80&auto=format&fit=crop`}
-                  alt={p.brand}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent flex flex-col justify-end p-4 md:p-6">
-                  <div className="font-extrabold text-white text-lg md:text-2xl tracking-widest">{p.brand}</div>
-                  <div className="text-white font-bold text-sm md:text-base">{p.disc}</div>
-                  <div className="text-white/80 text-xs md:text-sm">{p.sub}</div>
-                </div>
-              </Link>
+              { img: "photo-1483985988355-763728e1935b", brand: "H&M", disc: "Min 30% Off", sub: "Fresh Collections", accent: "#FF3F6C",  col: "md:col-span-5 md:row-span-2", aspect: "aspect-[3/4] md:aspect-auto md:h-full" },
+              { img: "photo-1558769132-cb1aea458c5e",    brand: "INDDUS", disc: "Min. 50% Off", sub: "Timeless Ethnic Styles", accent: "#A78BFA", col: "md:col-span-4 md:row-span-1", aspect: "aspect-[4/3]" },
+              { img: "photo-1515886657613-9f3515b0c78f", brand: "VERO MODA", disc: "Min 50% Off", sub: "New Season Styles", accent: "#60A5FA", col: "md:col-span-3 md:row-span-1", aspect: "aspect-[4/3]" },
+              { img: "photo-1618354691373-d851c5c3a990", brand: "LEVI'S",  disc: "40–60% Off",  sub: "Refresh Your Wardrobe", accent: "#F59E0B", col: "md:col-span-4 md:row-span-1", aspect: "aspect-[4/3]" },
+              { img: "photo-1469334031218-e382a71b716b", brand: "TOMMY",   disc: "Up to 70% Off", sub: "Global Classics", accent: "#34D399", col: "md:col-span-3 md:row-span-1", aspect: "aspect-[4/3]" },
+            ].map((b, i) => (
+              <motion.div
+                key={b.brand}
+                className={`${b.col} overflow-hidden rounded-lg relative group cursor-pointer ${b.aspect}`}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ delay: i * 0.08, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                style={{ minHeight: i === 0 ? undefined : undefined }}
+              >
+                <Link href="/products" className="absolute inset-0 block">
+                  {/* image */}
+                  <img
+                    src={`https://images.unsplash.com/${b.img}?w=800&q=85&auto=format&fit=crop`}
+                    alt={b.brand}
+                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+
+                  {/* dark scrim */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+
+                  {/* accent corner glow */}
+                  <div
+                    className="absolute top-0 left-0 w-32 h-32 opacity-20 pointer-events-none"
+                    style={{ background: `radial-gradient(circle at top left, ${b.accent}, transparent 70%)` }}
+                  />
+
+                  {/* content */}
+                  <div className="absolute inset-x-0 bottom-0 p-3 md:p-5">
+                    {/* offer pill */}
+                    <div
+                      className="inline-block text-[9px] md:text-[11px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full mb-2"
+                      style={{ background: `${b.accent}22`, color: b.accent, border: `1px solid ${b.accent}44` }}
+                    >
+                      {b.disc}
+                    </div>
+                    <div className="font-black uppercase text-white text-base md:text-xl lg:text-2xl tracking-wide leading-none mb-0.5">
+                      {b.brand}
+                    </div>
+                    <div className="text-white/50 text-[10px] md:text-xs font-medium">{b.sub}</div>
+
+                    {/* cta arrow */}
+                    <div
+                      className="mt-2 md:mt-3 flex items-center gap-1 text-[10px] md:text-xs font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300"
+                      style={{ color: b.accent }}
+                    >
+                      Shop Now <ChevronRight className="w-3 h-3" />
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
             ))}
           </div>
 
-          {/* Trust badges */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 border border-gray-100 rounded-sm">
+        </div>
+      </div>
+
+      {/* ══ TRUST STRIP ══ */}
+      <div className="bg-[#0F0F0F] border-t border-white/5 py-5 md:py-6">
+        <div className={W}>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5 rounded-xl overflow-hidden">
             {TRUST.map((t, i) => (
-              <div key={i} className={`flex items-center gap-3 p-4 md:p-5 ${i < TRUST.length - 1 ? "border-b md:border-b-0 md:border-r border-gray-100" : ""}`}>
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.07, duration: 0.45 }}
+                className="flex items-center gap-3 p-4 md:p-5 bg-[#111]"
+              >
                 <div className="text-[#FF3F6C] shrink-0">{t.icon}</div>
                 <div>
-                  <div className="font-bold text-sm text-[#282C3F]">{t.title}</div>
-                  <div className="text-xs text-[#696B79]">{t.sub}</div>
+                  <div className="font-bold text-sm text-white">{t.title}</div>
+                  <div className="text-[11px] text-white/40">{t.sub}</div>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="h-6 bg-[#F5F5F6]" />
+      <div className="h-6 bg-[#080808]" />
     </div>
   );
 }
