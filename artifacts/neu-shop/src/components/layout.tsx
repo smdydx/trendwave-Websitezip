@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "wouter";
 import { ShoppingCart, Search, User, Heart, Bell, Mic, Camera, ChevronDown, Menu, X, ChevronRight } from "lucide-react";
+import { FaApple, FaGooglePlay } from "react-icons/fa";
 import { BrandLogo } from "@/components/brand-logo";
 import { footerPageHref } from "@/pages/footer-page";
 import { demoProducts, getDemoCart, getDemoUser, subscribeDemoStore } from "@/lib/demo-store";
@@ -477,11 +478,11 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <p className="text-sm text-[#696B79] leading-relaxed max-w-xs mb-4">Trend Wave brings premium shopping, trending styles, genuine products, and fast delivery together in one modern experience.</p>
             <div className="flex gap-2">
               {[
-                { icon: "🍎", href: "/app-store", top: "Download on the", bottom: "App Store" },
-                { icon: "▶", href: "/google-play", top: "Get it on", bottom: "Google Play" },
+                { icon: <FaApple className="w-5 h-5" />, href: "/app-store", top: "Download on the", bottom: "App Store" },
+                { icon: <FaGooglePlay className="w-4 h-4" />, href: "/google-play", top: "Get it on", bottom: "Google Play" },
               ].map((app) => (
-                <Link key={app.href} href={app.href} className="bg-[#282C3F] text-white text-xs px-3 py-2 rounded flex items-center gap-1.5 cursor-pointer hover:bg-[#FF3F6C] transition-colors">
-                  <span>{app.icon}</span>
+                <Link key={app.href} href={app.href} className="bg-[#282C3F] text-white text-xs px-3 py-2 rounded flex items-center gap-2 cursor-pointer hover:bg-[#FF3F6C] transition-colors">
+                  <span className="flex h-6 w-6 items-center justify-center shrink-0">{app.icon}</span>
                   <div>
                     <div className="text-[8px] text-gray-400 leading-none">{app.top}</div>
                     <div className="font-bold leading-tight">{app.bottom}</div>
