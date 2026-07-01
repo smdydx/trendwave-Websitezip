@@ -9,6 +9,7 @@ import { ProductCard } from "@/components/product-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocation } from "wouter";
 import { ChevronDown, ArrowUpDown, Filter, Grid as GridIcon, Search, SlidersHorizontal, ChevronRight, X } from "lucide-react";
+import { demoProducts } from "@/lib/demo-store";
 
 const SORT_OPTIONS = [
   { label: "Recommended", value: null },
@@ -44,7 +45,19 @@ export default function Products() {
     { query: { queryKey: getListProductsQueryKey({ categoryId, search, sortBy }) } }
   );
 
-  const currentCategory = categories?.find((c) => c.id === categoryId);
+  const categoryList = Array.isArray(categories) ? categories : [];
+  const apiProducts = Array.isArray(products) ? products : [];
+  const productList = (apiProducts.length > 0 ? apiProducts : demoProducts).filter((product) => {
+    const matchesCategory = categoryId === null || product.categoryId === categoryId;
+    const needle = search?.toLowerCase().trim();
+    const matchesSearch =
+      !needle ||
+      product.name.toLowerCase().includes(needle) ||
+      product.brand?.toLowerCase().includes(needle) ||
+      product.categoryName?.toLowerCase().includes(needle);
+    return matchesCategory && matchesSearch;
+  });
+  const currentCategory = categoryList.find((c) => c.id === categoryId);
   const breadcrumb = search
     ? `Search: "${search}"`
     : currentCategory?.name || "All Products";
@@ -56,7 +69,7 @@ export default function Products() {
         <Link href="/" className="hover:text-[#FF3F6C] transition-colors">Home</Link>
         <ChevronRight className="w-3 h-3 shrink-0" />
         <span className="font-semibold text-[#282C3F]">{breadcrumb}</span>
-        <span className="ml-2 text-[#696B79]">— {products?.length ?? 0} items</span>
+        <span className="ml-2 text-[#696B79]">— {productList.length} items</span>
       </div>
 
       {/* Mobile: category tabs */}
@@ -65,7 +78,7 @@ export default function Products() {
           className={`shrink-0 px-3 py-1.5 rounded-full whitespace-nowrap ${categoryId === null ? "bg-[#282C3F] text-white" : "bg-gray-100"}`}
           onClick={() => setCategoryId(null)}
         >ALL</button>
-        {categories?.slice(0, 6).map((cat) => (
+        {categoryList.slice(0, 6).map((cat) => (
           <button
             key={cat.id}
             className={`shrink-0 px-3 py-1.5 rounded-full whitespace-nowrap ${categoryId === cat.id ? "bg-[#282C3F] text-white" : "bg-gray-100"}`}
@@ -121,7 +134,7 @@ export default function Products() {
                 <input type="radio" name="category" checked={categoryId === null} onChange={() => setCategoryId(null)} className="accent-[#FF3F6C] w-3.5 h-3.5" />
                 <span className="text-sm text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors">All Categories</span>
               </label>
-              {categories?.map((cat) => (
+              {categoryList.map((cat) => (
                 <label key={cat.id} className="flex items-center gap-2 cursor-pointer group">
                   <input type="radio" name="category" checked={categoryId === cat.id} onChange={() => setCategoryId(cat.id)} className="accent-[#FF3F6C] w-3.5 h-3.5" />
                   <span className="text-sm text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors flex-1">{cat.name}</span>
@@ -173,9 +186,9 @@ export default function Products() {
                 </div>
               ))}
             </div>
-          ) : products && products.length > 0 ? (
+          ) : productList.length > 0 ? (
             <div className={`grid gap-[1px] md:gap-3 lg:gap-4 ${gridCols === 1 ? "grid-cols-1" : "grid-cols-2"} md:grid-cols-3 lg:grid-cols-4 bg-gray-200 md:bg-transparent`}>
-              {products.map((product) => (
+              {productList.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
@@ -213,7 +226,7 @@ export default function Products() {
                     <input type="radio" name="m-cat" checked={categoryId === null} onChange={() => setCategoryId(null)} className="accent-[#FF3F6C]" />
                     <span className="text-sm">All Categories</span>
                   </label>
-                  {categories?.map((cat) => (
+                  {categoryList.map((cat) => (
                     <label key={cat.id} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" name="m-cat" checked={categoryId === cat.id} onChange={() => setCategoryId(cat.id)} className="accent-[#FF3F6C]" />
                       <span className="text-sm">{cat.name} ({cat.productCount})</span>

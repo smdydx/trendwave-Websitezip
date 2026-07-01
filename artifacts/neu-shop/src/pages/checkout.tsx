@@ -1,13 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "wouter";
-import {
-  useGetCart,
-  getGetCartQueryKey,
-  useCreateOrder,
-} from "@workspace/api-client-react";
-import { Skeleton } from "@/components/ui/skeleton";
-import { getSessionId } from "@/lib/session";
-import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -20,7 +12,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ChevronRight, CreditCard, Smartphone, Banknote, ShieldCheck, Lock } from "lucide-react";
+import { CheckCircle2, ChevronRight, CreditCard, Smartphone, Banknote, ShieldCheck, Lock, Truck } from "lucide-react";
+import { clearDemoCart, getDemoCart, subscribeDemoStore } from "@/lib/demo-store";
 
 const schema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -41,33 +34,25 @@ const PAYMENT_METHODS = [
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
-  const sessionId = getSessionId();
-  const queryClient = useQueryClient();
-  const createOrder = useCreateOrder();
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isPlacing, setIsPlacing] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [activeStep, setActiveStep] = useState<1 | 2>(1);
-
-  const { data: cart, isLoading } = useGetCart(
-    { sessionId },
-    { query: { enabled: !!sessionId, queryKey: getGetCartQueryKey({ sessionId }) } }
-  );
+  const safeCart = useSyncExternalStore(subscribeDemoStore, getDemoCart, getDemoCart);
+  const cartItems = safeCart.items;
 
   const form = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", email: "", phone: "", address: "", city: "", pincode: "" },
   });
 
-  const onSubmit = (values: FormData) => {
-    createOrder.mutate(
-      { data: { sessionId, ...values } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
-          setIsSuccess(true);
-        },
-      }
-    );
+  const onSubmit = (_values: FormData) => {
+    setIsPlacing(true);
+    window.setTimeout(() => {
+      clearDemoCart();
+      setIsPlacing(false);
+      setIsSuccess(true);
+    }, 650);
   };
 
   if (isSuccess) {
@@ -78,12 +63,26 @@ export default function Checkout() {
         </div>
         <h1 className="text-3xl md:text-4xl font-extrabold text-[#282C3F] mb-3">Order Confirmed! 🎉</h1>
         <p className="text-[#696B79] max-w-md mb-2 text-base">
-          Thank you for shopping with NeuShop! Your order has been placed successfully.
+          Thank you for shopping with Trend Wave! Your order has been placed successfully.
         </p>
         <p className="text-[#696B79] text-sm mb-8">
           Estimated delivery: <span className="font-bold text-[#282C3F]">2–4 business days</span>
         </p>
-        <div className="flex gap-3">
+        <div className="w-full max-w-lg bg-white border rounded-sm p-4 mb-6 text-left">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-[#FFF0F3] text-[#FF3F6C] flex items-center justify-center">
+              <Truck className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="font-extrabold text-[#282C3F] uppercase text-sm">Tracking Started</div>
+              <div className="text-xs text-[#696B79]">Order ID TW-2026-0701 is ready to track.</div>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Link href="/orders/track" className="bg-[#282C3F] text-white font-extrabold px-8 py-3.5 rounded text-sm hover:bg-black transition-colors">
+            TRACK ORDER
+          </Link>
           <Link href="/" className="bg-[#FF3F6C] text-white font-extrabold px-8 py-3.5 rounded text-sm hover:bg-[#e83560] transition-colors">
             CONTINUE SHOPPING
           </Link>
@@ -95,24 +94,13 @@ export default function Checkout() {
     );
   }
 
-  if (isLoading) {
-    return (
-      <div className="max-w-screen-xl mx-auto px-4 md:px-10 py-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          <Skeleton className="w-full lg:w-2/3 h-[500px] rounded-sm" />
-          <Skeleton className="w-full lg:w-1/3 h-64 rounded-sm" />
-        </div>
-      </div>
-    );
-  }
-
-  if (!cart || cart.items.length === 0) {
+  if (cartItems.length === 0) {
     setLocation("/cart");
     return null;
   }
 
-  const originalTotal = cart.subtotal * 1.5;
-  const saved = originalTotal - cart.subtotal;
+  const originalTotal = safeCart.subtotal * 1.5;
+  const saved = originalTotal - safeCart.subtotal;
 
   return (
     <div className="bg-[#F5F5F6] min-h-[100dvh] pb-10">
@@ -285,10 +273,10 @@ export default function Checkout() {
                     <form onSubmit={form.handleSubmit(onSubmit)}>
                       <button
                         type="submit"
-                        disabled={createOrder.isPending}
+                        disabled={isPlacing}
                         className="w-full bg-[#FF3F6C] text-white font-extrabold py-4 rounded text-sm uppercase tracking-widest hover:bg-[#e83560] transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-2"
                       >
-                        {createOrder.isPending ? "Placing Order..." : `PAY ₹${Math.round(cart.total).toLocaleString()}`}
+                        {isPlacing ? "Placing Order..." : `PAY ₹${Math.round(safeCart.total).toLocaleString()}`}
                       </button>
                     </form>
                   </Form>
@@ -301,14 +289,21 @@ export default function Checkout() {
           <div className="lg:w-96 shrink-0">
             <div className="bg-white rounded-sm border p-5 sticky top-[120px]">
               <h3 className="font-extrabold text-xs uppercase tracking-widest text-[#696B79] mb-4 pb-3 border-b">
-                ORDER SUMMARY ({cart.itemCount} items)
+                ORDER SUMMARY ({safeCart.itemCount} items)
               </h3>
 
               <div className="space-y-3 mb-4 max-h-48 overflow-y-auto">
-                {cart.items.map((item) => (
+                {cartItems.map((item) => (
                   <div key={item.id} className="flex gap-3">
                     <div className="w-14 h-18 rounded-sm overflow-hidden bg-[#F5F5F6] shrink-0 border">
-                      <img src={item.imageUrl} alt={item.productName} className="w-full h-full object-cover" />
+                      <img
+                        src={item.imageUrl}
+                        alt={item.productName}
+                        onError={(e) => {
+                          e.currentTarget.src = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=160&q=80&auto=format&fit=crop";
+                        }}
+                        className="w-full h-full object-cover"
+                      />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="font-bold text-sm text-[#282C3F] truncate">{item.productName}</div>
@@ -336,7 +331,7 @@ export default function Checkout() {
 
               <div className="border-t pt-4 flex justify-between items-center font-extrabold text-base text-[#282C3F]">
                 <span>Total Amount</span>
-                <span>₹{Math.round(cart.total).toLocaleString()}</span>
+                <span>₹{Math.round(safeCart.total).toLocaleString()}</span>
               </div>
 
               <div className="mt-4 flex items-center gap-2 text-xs text-[#696B79] bg-[#F5F5F6] rounded-sm p-3">

@@ -1,0 +1,13 @@
+[build]
+  command = "pnpm --filter @workspace/neu-shop run build"
+  publish = "artifacts/neu-shop/dist/public"
+
+[build.environment]
+  BASE_PATH = "/"
+  NODE_VERSION = "22"
+  PORT = "5173"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

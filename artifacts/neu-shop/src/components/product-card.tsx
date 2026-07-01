@@ -1,30 +1,35 @@
-import React from "react";
-import { Product } from "@workspace/api-client-react/src/generated/api.schemas";
+import React, { useSyncExternalStore } from "react";
+import { type Product } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { Star, ShoppingBag, Heart } from "lucide-react";
-import { useAddToCart } from "@workspace/api-client-react";
-import { getSessionId } from "@/lib/session";
-import { useQueryClient } from "@tanstack/react-query";
-import { getGetCartQueryKey } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  addDemoCartItem,
+  getDemoWishlistIds,
+  subscribeDemoStore,
+  toggleDemoWishlist,
+} from "@/lib/demo-store";
 
 export function ProductCard({ product }: { product: Product }) {
-  const addToCart = useAddToCart();
-  const queryClient = useQueryClient();
   const { toast } = useToast();
+  const wishlistIds = useSyncExternalStore(subscribeDemoStore, getDemoWishlistIds, () => []);
+  const isWishlisted = wishlistIds.includes(product.id);
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    addToCart.mutate(
-      { data: { sessionId: getSessionId(), productId: product.id, quantity: 1 } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId: getSessionId() }) });
-          toast({ title: "Added to Bag", description: `${product.name} has been added.` });
-        },
-      }
-    );
+    addDemoCartItem(product);
+    toast({ title: "Added to Bag", description: `${product.name} has been added.` });
+  };
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const added = toggleDemoWishlist(product);
+    toast({
+      title: added ? "Added to Wishlist" : "Removed from Wishlist",
+      description: product.name,
+    });
   };
 
   const discountPct =
@@ -42,15 +47,18 @@ export function ProductCard({ product }: { product: Product }) {
             `https://placehold.co/400x533/F5F5F6/A0A0A0?text=${encodeURIComponent(product.name.substring(0, 10))}`
           }
           alt={product.name}
+          onError={(e) => {
+            e.currentTarget.src = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400&q=80&auto=format&fit=crop";
+          }}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
         />
 
         {/* Wishlist — appears on hover desktop, always on mobile */}
         <button
-          className="absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm z-10 hover:text-[#FF3F6C] transition-colors md:opacity-0 md:group-hover:opacity-100 opacity-100"
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+          className={`absolute top-2 right-2 w-8 h-8 bg-white/90 rounded-full flex items-center justify-center shadow-sm z-10 transition-colors md:opacity-0 md:group-hover:opacity-100 opacity-100 ${isWishlisted ? "text-[#FF3F6C]" : "hover:text-[#FF3F6C]"}`}
+          onClick={handleWishlist}
         >
-          <Heart className="w-4 h-4" />
+          <Heart className={`w-4 h-4 ${isWishlisted ? "fill-current" : ""}`} />
         </button>
 
         {/* Discount badge */}
@@ -75,7 +83,7 @@ export function ProductCard({ product }: { product: Product }) {
       {/* Info */}
       <Link href={`/products/${product.id}`} className="px-2 pt-2 flex flex-col flex-1">
         <div className="font-extrabold text-sm text-[#282C3F] truncate leading-tight">
-          {product.brand || "NeuShop"}
+          {product.brand || "Trend Wave"}
         </div>
         <div className="text-xs text-[#696B79] truncate mt-0.5 mb-2 leading-snug">
           {product.name}
@@ -98,7 +106,7 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="px-2 pb-2 pt-2">
         <button
           onClick={handleAddToCart}
-          disabled={addToCart.isPending || product.inStock === false}
+          disabled={product.inStock === false}
           className="w-full flex items-center justify-center gap-1.5 py-1.5 border border-[#FF3F6C] text-[#FF3F6C] text-xs font-bold rounded-full hover:bg-[#FF3F6C] hover:text-white transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           <ShoppingBag className="w-3.5 h-3.5" />

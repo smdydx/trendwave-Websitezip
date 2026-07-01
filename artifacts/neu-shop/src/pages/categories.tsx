@@ -52,7 +52,8 @@ export default function Categories() {
   const [hoveredId, setHoveredId] = useState<number | null>(null);
   const [searchQ, setSearchQ] = useState("");
 
-  const filtered = categories?.filter((c) =>
+  const categoryList = Array.isArray(categories) ? categories : [];
+  const filtered = categoryList.filter((c) =>
     c.name.toLowerCase().includes(searchQ.toLowerCase())
   );
 
@@ -97,7 +98,7 @@ export default function Categories() {
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6">
-            {(filtered ?? []).map((cat) => {
+            {filtered.map((cat) => {
               const meta = CATEGORY_META[cat.name] || {
                 gradient: "from-gray-500 to-gray-400",
                 img: "photo-1493723843671-1d655e66ac1c",
@@ -118,6 +119,9 @@ export default function Categories() {
                       <img
                         src={`https://images.unsplash.com/${meta.img}?w=600&q=75&auto=format&fit=crop`}
                         alt={cat.name}
+                        onError={(e) => {
+                          e.currentTarget.src = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=600&q=80&auto=format&fit=crop";
+                        }}
                         className="w-full h-full object-cover opacity-40 group-hover:opacity-50 group-hover:scale-110 transition-all duration-500"
                       />
                       <div className="absolute inset-0 flex flex-col justify-end p-4">

@@ -1,50 +1,27 @@
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import { Link } from "wouter";
-import {
-  useGetCart,
-  getGetCartQueryKey,
-  useUpdateCartItem,
-  useRemoveCartItem,
-} from "@workspace/api-client-react";
 import { ChevronDown, Check, ShieldCheck, X, ChevronRight, Tag, Truck } from "lucide-react";
-import { getSessionId } from "@/lib/session";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  getDemoCart,
+  removeDemoCartItem,
+  subscribeDemoStore,
+  updateDemoCartItem,
+} from "@/lib/demo-store";
 
 export default function Cart() {
-  const sessionId = getSessionId();
-  const queryClient = useQueryClient();
-  const updateCartItem = useUpdateCartItem();
-  const removeCartItem = useRemoveCartItem();
-
-  const { data: cart, isLoading } = useGetCart(
-    { sessionId },
-    { query: { enabled: !!sessionId, queryKey: getGetCartQueryKey({ sessionId }) } }
-  );
+  const safeCart = useSyncExternalStore(subscribeDemoStore, getDemoCart, getDemoCart);
+  const cartItems = safeCart.items;
 
   const handleUpdateQuantity = (itemId: number, newQty: number) => {
     if (newQty < 1) return;
-    updateCartItem.mutate(
-      { itemId, data: { quantity: newQty } },
-      { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) }) }
-    );
+    updateDemoCartItem(itemId, newQty);
   };
 
   const handleRemove = (itemId: number) => {
-    removeCartItem.mutate(
-      { itemId },
-      { onSuccess: () => queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) }) }
-    );
+    removeDemoCartItem(itemId);
   };
 
-  if (isLoading) {
-    return (
-      <div className="h-[60vh] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#FF3F6C] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
-
-  if (!cart || cart.items.length === 0) {
+  if (cartItems.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[70vh] text-center p-6 bg-white">
         <div className="text-8xl mb-6">🛍️</div>
@@ -62,8 +39,8 @@ export default function Cart() {
     );
   }
 
-  const originalTotal = cart.subtotal * 1.5;
-  const saved = originalTotal - cart.subtotal;
+  const originalTotal = safeCart.subtotal * 1.5;
+  const saved = originalTotal - safeCart.subtotal;
 
   return (
     <div className="bg-[#F5F5F6] min-h-[100dvh] pb-28 md:pb-0">
@@ -72,7 +49,7 @@ export default function Cart() {
         <Link href="/" className="hover:text-[#FF3F6C]">Home</Link>
         <ChevronRight className="w-3 h-3" />
         <span className="font-semibold text-[#282C3F]">Shopping Bag</span>
-        <span className="ml-1 text-[#696B79]">({cart.itemCount} items)</span>
+        <span className="ml-1 text-[#696B79]">({safeCart.itemCount} items)</span>
       </div>
 
       {/* Mobile header */}
@@ -80,7 +57,7 @@ export default function Cart() {
         <Link href="/" className="text-[#282C3F]">←</Link>
         <div>
           <h1 className="font-extrabold text-base uppercase tracking-wide">MY BAG</h1>
-          <span className="text-xs text-[#696B79]">{cart.itemCount} ITEMS</span>
+          <span className="text-xs text-[#696B79]">{safeCart.itemCount} ITEMS</span>
         </div>
       </div>
 
@@ -101,7 +78,7 @@ export default function Cart() {
 
             {/* Cart items */}
             <div className="bg-white md:rounded-sm md:border divide-y divide-gray-100">
-              {cart.items.map((item) => {
+              {cartItems.map((item) => {
                 const originalPrice = item.price * 1.5;
                 const discPct = 33;
                 return (
@@ -115,6 +92,9 @@ export default function Cart() {
                         <img
                           src={item.imageUrl}
                           alt={item.productName}
+                          onError={(e) => {
+                            e.currentTarget.src = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=300&q=80&auto=format&fit=crop";
+                          }}
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       </Link>
@@ -190,7 +170,7 @@ export default function Cart() {
 
             <div className="bg-white md:rounded-sm md:border p-5 sticky top-[120px]">
               <h3 className="font-extrabold text-xs uppercase tracking-widest text-[#696B79] mb-5 pb-3 border-b">
-                PRICE DETAILS ({cart.itemCount} Items)
+                PRICE DETAILS ({safeCart.itemCount} Items)
               </h3>
 
               <div className="space-y-3.5 text-sm mb-5">
@@ -202,10 +182,10 @@ export default function Cart() {
                   <span>Discount on MRP</span>
                   <span className="text-[#03A685] font-bold">−₹{Math.round(saved).toLocaleString()}</span>
                 </div>
-                {cart.discount ? (
+                {safeCart.discount ? (
                   <div className="flex justify-between text-[#282C3F]">
                     <span>Coupon Discount</span>
-                    <span className="text-[#FF3F6C] font-bold">−₹{cart.discount.toLocaleString()}</span>
+                    <span className="text-[#FF3F6C] font-bold">−₹{safeCart.discount.toLocaleString()}</span>
                   </div>
                 ) : null}
                 <div className="flex justify-between text-[#282C3F]">
@@ -221,7 +201,7 @@ export default function Cart() {
               <div className="border-t pt-4 mb-5">
                 <div className="flex justify-between font-extrabold text-base text-[#282C3F]">
                   <span>Total Amount</span>
-                  <span>₹{Math.round(cart.total).toLocaleString()}</span>
+                  <span>₹{Math.round(safeCart.total).toLocaleString()}</span>
                 </div>
               </div>
 
@@ -253,7 +233,7 @@ export default function Cart() {
       {/* Mobile fixed bottom bar */}
       <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t px-4 py-3 flex items-center justify-between z-50 shadow-[0_-4px_12px_rgba(0,0,0,0.1)]">
         <div>
-          <div className="font-extrabold text-lg text-[#282C3F]">₹{Math.round(cart.total).toLocaleString()}</div>
+          <div className="font-extrabold text-lg text-[#282C3F]">₹{Math.round(safeCart.total).toLocaleString()}</div>
           <div className="text-xs font-bold text-[#03A685]">Saving ₹{Math.round(saved).toLocaleString()}</div>
         </div>
         <Link

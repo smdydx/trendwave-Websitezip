@@ -130,3 +130,29 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+@keyframes trend-wave-marquee-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes trend-wave-marquee-right {
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.trend-wave-marquee-left {
+  animation: trend-wave-marquee-left 22s linear infinite;
+}
+
+.trend-wave-marquee-right {
+  animation: trend-wave-marquee-right 26s linear infinite;
+}

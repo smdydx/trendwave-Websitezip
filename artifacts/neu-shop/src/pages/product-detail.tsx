@@ -3,16 +3,18 @@ import { useParams, Link } from "wouter";
 import {
   useGetProduct,
   getGetProductQueryKey,
-  useAddToCart,
-  getGetCartQueryKey,
 } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Star, ShoppingBag, Heart, ChevronRight, Share2, Truck, Ruler, RotateCcw, ShieldCheck, Zap } from "lucide-react";
-import { getSessionId } from "@/lib/session";
-import { useQueryClient } from "@tanstack/react-query";
+import { Star, ShoppingBag, Heart, ChevronRight, Share2, Truck, Ruler, RotateCcw, ShieldCheck, Zap, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { addDemoCartItem, getDemoProduct, toggleDemoWishlist } from "@/lib/demo-store";
 
 const SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+const DEFAULT_REVIEWS = [
+  { name: "Priya S.", rating: 5, text: "Absolutely loved the quality! Exactly as described.", date: "2 days ago" },
+  { name: "Rahul M.", rating: 4, text: "Great product, fast delivery. Sizing is accurate.", date: "1 week ago" },
+  { name: "Ananya K.", rating: 5, text: "Premium quality, totally worth the price!", date: "2 weeks ago" },
+];
 
 export default function ProductDetail() {
   const params = useParams();
@@ -20,25 +22,54 @@ export default function ProductDetail() {
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [pincode, setPincode] = useState("");
   const [activeTab, setActiveTab] = useState<"details" | "ratings">("details");
-  const addToCart = useAddToCart();
-  const queryClient = useQueryClient();
+  const [reviewName, setReviewName] = useState("");
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviews, setReviews] = useState(DEFAULT_REVIEWS);
   const { toast } = useToast();
 
-  const { data: product, isLoading } = useGetProduct(id, {
+  const { data: productData, isLoading } = useGetProduct(id, {
     query: { enabled: !!id, queryKey: getGetProductQueryKey(id) },
   });
+  const product = productData && typeof productData === "object" && "id" in productData ? productData : getDemoProduct(id);
 
   const handleAddToCart = () => {
     if (!product) return;
-    addToCart.mutate(
-      { data: { sessionId: getSessionId(), productId: product.id, quantity: 1 } },
+    addDemoCartItem(product);
+    toast({ title: "Added to Bag", description: `${product.name} added to your bag.` });
+  };
+
+  const handleWishlist = () => {
+    if (!product) return;
+    const added = toggleDemoWishlist(product);
+    toast({
+      title: added ? "Added to Wishlist" : "Removed from Wishlist",
+      description: product.name,
+    });
+  };
+
+  const handleSendReview = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const text = reviewComment.trim();
+    if (!text) {
+      toast({ title: "Review comment required", description: "Please write a short comment before sending." });
+      return;
+    }
+
+    setReviews((current) => [
       {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId: getSessionId() }) });
-          toast({ title: "Added to Bag", description: `${product.name} added to your bag.` });
-        },
-      }
-    );
+        name: reviewName.trim() || "Trend Wave Customer",
+        rating: reviewRating,
+        text,
+        date: "Just now",
+      },
+      ...current,
+    ]);
+    setReviewName("");
+    setReviewComment("");
+    setReviewRating(5);
+    setActiveTab("ratings");
+    toast({ title: "Review sent", description: "Thanks for sharing your product review." });
   };
 
   if (isLoading) {
@@ -98,6 +129,9 @@ export default function ProductDetail() {
                   `https://placehold.co/800x1066/F5F5F6/A0A0A0?text=${encodeURIComponent(product.name)}`
                 }
                 alt={product.name}
+                onError={(e) => {
+                  e.currentTarget.src = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=800&q=80&auto=format&fit=crop";
+                }}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               {/* Top-right action buttons */}
@@ -133,6 +167,9 @@ export default function ProductDetail() {
                   <img
                     src={product.imageUrl || `https://placehold.co/64x80/F5F5F6/A0A0A0?text=${i}`}
                     alt={`view ${i}`}
+                    onError={(e) => {
+                      e.currentTarget.src = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=160&q=80&auto=format&fit=crop";
+                    }}
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -146,7 +183,7 @@ export default function ProductDetail() {
             {/* Brand & Name */}
             <div>
               <h1 className="font-extrabold text-xl md:text-2xl text-[#282C3F] mb-1">
-                {product.brand || "NeuShop Brand"}
+                {product.brand || "Trend Wave Brand"}
               </h1>
               <h2 className="text-base md:text-lg text-[#696B79] leading-snug">
                 {product.name}
@@ -204,13 +241,16 @@ export default function ProductDetail() {
             <div className="flex gap-3">
               <button
                 onClick={handleAddToCart}
-                disabled={addToCart.isPending || !product.inStock}
+                disabled={!product.inStock}
                 className="flex-1 bg-[#FF3F6C] text-white font-extrabold py-4 rounded flex items-center justify-center gap-2 uppercase tracking-wide text-sm hover:bg-[#e83560] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ShoppingBag className="w-5 h-5" />
                 {product.inStock ? "Add to Bag" : "Out of Stock"}
               </button>
-              <button className="flex-1 border-2 border-[#282C3F] text-[#282C3F] font-extrabold py-4 rounded flex items-center justify-center gap-2 uppercase tracking-wide text-sm hover:bg-gray-50 transition-colors">
+              <button
+                onClick={handleWishlist}
+                className="flex-1 border-2 border-[#282C3F] text-[#282C3F] font-extrabold py-4 rounded flex items-center justify-center gap-2 uppercase tracking-wide text-sm hover:bg-gray-50 transition-colors"
+              >
                 <Heart className="w-5 h-5" />
                 Wishlist
               </button>
@@ -272,7 +312,7 @@ export default function ProductDetail() {
                     </p>
                     <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
                       {[
-                        ["Brand", product.brand || "NeuShop"],
+                        ["Brand", product.brand || "Trend Wave"],
                         ["Category", product.categoryName || "Fashion"],
                         ["Stock", product.inStock ? "In Stock" : "Out of Stock"],
                         ["Material", "Premium Fabric"],
@@ -288,11 +328,47 @@ export default function ProductDetail() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {[
-                      { name: "Priya S.", rating: 5, text: "Absolutely loved the quality! Exactly as described.", date: "2 days ago" },
-                      { name: "Rahul M.", rating: 4, text: "Great product, fast delivery. Sizing is accurate.", date: "1 week ago" },
-                      { name: "Ananya K.", rating: 5, text: "Premium quality, totally worth the price!", date: "2 weeks ago" },
-                    ].map((r, i) => (
+                    <form onSubmit={handleSendReview} className="border border-gray-200 rounded-sm p-3 bg-[#F5F5F6] space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <h4 className="font-extrabold text-sm text-[#282C3F]">Write a Review</h4>
+                        <div className="flex gap-1" aria-label="Select review rating">
+                          {[1, 2, 3, 4, 5].map((rating) => (
+                            <button
+                              key={rating}
+                              type="button"
+                              onClick={() => setReviewRating(rating)}
+                              className="p-0.5"
+                              aria-label={`${rating} star rating`}
+                            >
+                              <Star className={`w-4 h-4 ${rating <= reviewRating ? "fill-[#03A685] text-[#03A685]" : "text-gray-300"}`} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      <input
+                        type="text"
+                        value={reviewName}
+                        onChange={(e) => setReviewName(e.target.value)}
+                        placeholder="Your name"
+                        className="w-full h-10 px-3 bg-white border border-gray-200 rounded-sm outline-none focus:border-[#282C3F] text-sm"
+                      />
+                      <textarea
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                        placeholder="Share your review comment"
+                        rows={3}
+                        className="w-full resize-none px-3 py-2 bg-white border border-gray-200 rounded-sm outline-none focus:border-[#282C3F] text-sm"
+                      />
+                      <button
+                        type="submit"
+                        className="w-full bg-[#FF3F6C] text-white font-extrabold py-2.5 rounded-sm flex items-center justify-center gap-2 uppercase tracking-wide text-xs hover:bg-[#e83560] transition-colors"
+                      >
+                        <Send className="w-4 h-4" />
+                        Send Review
+                      </button>
+                    </form>
+
+                    {reviews.map((r, i) => (
                       <div key={i} className="pb-4 border-b border-gray-100 last:border-0 last:pb-0">
                         <div className="flex items-center justify-between mb-1">
                           <span className="font-bold text-sm text-[#282C3F]">{r.name}</span>

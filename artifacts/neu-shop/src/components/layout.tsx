@@ -1,8 +1,9 @@
-import React, { useState, useRef } from "react";
+import React, { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "wouter";
 import { ShoppingCart, Search, User, Heart, Bell, Mic, Camera, ChevronDown, Menu, X, ChevronRight } from "lucide-react";
-import { useGetCart, getGetCartQueryKey } from "@workspace/api-client-react";
-import { getSessionId } from "@/lib/session";
+import { BrandLogo } from "@/components/brand-logo";
+import { footerPageHref } from "@/pages/footer-page";
+import { demoProducts, getDemoCart, getDemoUser, subscribeDemoStore } from "@/lib/demo-store";
 
 /* ─── MEGA MENU DATA ─── */
 const MEGA_MENU: Record<string, { sections: { title: string; items: string[] }[]; banner?: { img: string; label: string } }> = {
@@ -116,6 +117,9 @@ function MegaMenu({ category }: { category: string }) {
             <img
               src={`https://images.unsplash.com/${data.banner.img}?w=400&q=80&auto=format&fit=crop`}
               alt={data.banner.label}
+              onError={(e) => {
+                e.currentTarget.src = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400&q=80&auto=format&fit=crop";
+              }}
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex flex-col justify-end p-4">
@@ -136,18 +140,61 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [openMobileCategory, setOpenMobileCategory] = useState<string | null>(null);
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
   const [searchValue, setSearchValue] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const hoverTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const sessionId = getSessionId();
-
-  const { data: cart } = useGetCart(
-    { sessionId },
-    { query: { enabled: !!sessionId, queryKey: getGetCartQueryKey({ sessionId }) } }
-  );
-  const itemCount = cart?.itemCount || 0;
+  const cart = useSyncExternalStore(subscribeDemoStore, getDemoCart, getDemoCart);
+  const user = useSyncExternalStore(subscribeDemoStore, getDemoUser, () => null);
+  const itemCount = cart.itemCount;
 
   const handleSearch = (val: string) => {
     if (val.trim()) setLocation(`/products?search=${encodeURIComponent(val.trim())}`);
   };
+
+  const searchSuggestions = useMemo(() => {
+    const terms = new Map<string, { label: string; sub: string }>();
+    demoProducts.forEach((product) => {
+      terms.set(product.name, { label: product.name, sub: product.brand || product.categoryName || "Product" });
+      if (product.brand) terms.set(product.brand, { label: product.brand, sub: "Brand" });
+      if (product.categoryName) terms.set(product.categoryName, { label: product.categoryName, sub: "Category" });
+    });
+
+    const needle = searchValue.trim().toLowerCase();
+    const all = Array.from(terms.values());
+    return (needle
+      ? all.filter((item) => `${item.label} ${item.sub}`.toLowerCase().includes(needle))
+      : all
+    ).slice(0, 6);
+  }, [searchValue]);
+
+  const showSearchSuggestions = searchFocused && searchSuggestions.length > 0;
+
+  const chooseSuggestion = (label: string) => {
+    setSearchValue("");
+    setSearchFocused(false);
+    handleSearch(label);
+  };
+
+  const renderSearchSuggestions = () => (
+    showSearchSuggestions && (
+      <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-gray-200 shadow-xl rounded-sm overflow-hidden z-[70]">
+        {searchSuggestions.map((item) => (
+          <button
+            key={`${item.label}-${item.sub}`}
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => chooseSuggestion(item.label)}
+            className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-[#FFF0F3] transition-colors border-b border-gray-100 last:border-0"
+          >
+            <Search className="w-4 h-4 text-[#FF3F6C] shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-[#282C3F] truncate">{item.label}</span>
+              <span className="block text-xs text-[#696B79] truncate">{item.sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    )
+  );
 
   const handleMouseEnter = (cat: string) => {
     if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
@@ -168,9 +215,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-screen-2xl mx-auto px-4 lg:px-10 h-16 flex items-center gap-3 md:gap-6">
 
           {/* Logo */}
-          <Link href="/" className="shrink-0 flex items-center gap-2">
-            <div className="font-extrabold text-xl text-[#FF3F6C] flex items-center justify-center w-10 h-10 border-[3px] border-[#FF3F6C] rounded-sm select-none">M</div>
-            <span className="hidden xl:block font-extrabold text-base text-[#282C3F] tracking-wide">NeuShop</span>
+          <Link href="/" className="shrink-0 flex items-center">
+            <BrandLogo size="header" />
           </Link>
 
           {/* Search — Desktop */}
@@ -180,10 +226,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
               type="text"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 120)}
               onKeyDown={(e) => { if (e.key === "Enter") { handleSearch(searchValue); setSearchValue(""); } }}
               placeholder="Search for brands, products and more"
               className="w-full h-11 pl-10 pr-4 bg-[#F5F5F6] border border-gray-200 rounded-sm focus:bg-white focus:border-[#282C3F] outline-none text-sm text-[#282C3F] placeholder:text-[#696B79]"
             />
+            {renderSearchSuggestions()}
           </div>
 
           {/* Search — Mobile */}
@@ -193,6 +242,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
               type="text"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setTimeout(() => setSearchFocused(false), 120)}
               onKeyDown={(e) => { if (e.key === "Enter") { handleSearch(searchValue); setSearchValue(""); } }}
               placeholder="Search products..."
               className="w-full h-9 pl-9 pr-16 rounded-full bg-[#F5F5F6] border border-gray-200 focus:bg-white focus:border-gray-400 outline-none text-sm"
@@ -201,18 +252,19 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <Mic className="w-4 h-4" />
               <Camera className="w-4 h-4" />
             </div>
+            {renderSearchSuggestions()}
           </div>
 
           {/* Right Icons */}
           <div className="flex items-center gap-1 md:gap-5 shrink-0">
-            <Link href="/products" className="hidden md:flex flex-col items-center gap-0.5 group cursor-pointer">
+            <Link href={user ? "/profile" : "/login"} className="hidden md:flex flex-col items-center gap-0.5 group cursor-pointer">
               <User className="w-5 h-5 text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors" />
-              <span className="text-[11px] font-semibold text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors">Profile</span>
+              <span className="text-[11px] font-semibold text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors">{user ? "Account" : "Login"}</span>
             </Link>
-            <button className="hidden md:flex flex-col items-center gap-0.5 group cursor-pointer">
+            <Link href="/wishlist" className="hidden md:flex flex-col items-center gap-0.5 group cursor-pointer">
               <Heart className="w-5 h-5 text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors" />
               <span className="text-[11px] font-semibold text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors">Wishlist</span>
-            </button>
+            </Link>
             <Link href="/cart" className="flex flex-col items-center gap-0.5 group cursor-pointer">
               <div className="relative">
                 <ShoppingCart className="w-5 h-5 text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors" />
@@ -223,6 +275,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 )}
               </div>
               <span className="hidden md:block text-[11px] font-semibold text-[#282C3F] group-hover:text-[#FF3F6C] transition-colors">Bag</span>
+            </Link>
+            <Link
+              href={user ? "/profile" : "/login"}
+              className="md:hidden shrink-0 px-2.5 py-1.5 rounded-full border border-[#FF3F6C]/25 bg-[#FFF0F3] text-[10px] font-extrabold text-[#FF3F6C] uppercase"
+            >
+              {user ? "Profile" : "Login"}
             </Link>
             <button className="md:hidden p-1 text-[#282C3F]" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -255,10 +313,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   </Link>
                 </div>
               ))}
-              <div className="ml-auto shrink-0 flex items-center gap-2 px-4 py-3 text-sm font-semibold text-[#282C3F] cursor-pointer hover:text-[#FF3F6C] transition-colors">
+              <Link href="/notifications" className="ml-auto shrink-0 flex items-center gap-2 px-4 py-3 text-sm font-semibold text-[#282C3F] cursor-pointer hover:text-[#FF3F6C] transition-colors">
                 <Bell className="w-4 h-4" />
                 <span className="hidden lg:inline">Notifications</span>
-              </div>
+              </Link>
             </nav>
           </div>
           {/* Mega Menu Panel */}
@@ -281,12 +339,49 @@ export function Layout({ children }: { children: React.ReactNode }) {
       {mobileMenuOpen && (
         <div className="md:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setMobileMenuOpen(false)}>
           <div className="bg-white w-80 h-full shadow-2xl flex flex-col overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 px-5 py-4 border-b bg-[#FF3F6C]">
-              <div className="font-extrabold text-xl text-white w-9 h-9 border-2 border-white rounded-sm flex items-center justify-center">M</div>
-              <span className="font-bold text-white text-lg">NeuShop</span>
-              <button className="ml-auto text-white" onClick={() => setMobileMenuOpen(false)}>
+            <div className="flex items-center gap-3 px-5 py-4 border-b bg-white">
+              <BrandLogo size="mobile" />
+              <button className="ml-auto text-[#282C3F]" onClick={() => setMobileMenuOpen(false)}>
                 <X className="w-5 h-5" />
               </button>
+            </div>
+            <div className="px-5 py-4 bg-[#FFF0F3] border-b">
+              <div className="text-xs font-bold text-[#696B79] uppercase tracking-wide">{user ? "Signed in as" : "Welcome"}</div>
+              <div className="font-extrabold text-[#282C3F] mt-0.5">{user?.name ?? "Login for faster checkout"}</div>
+              <div className="flex gap-2 mt-3">
+                <Link
+                  href={user ? "/profile" : "/login"}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex-1 bg-[#FF3F6C] text-white text-xs font-extrabold py-2 rounded-sm text-center"
+                >
+                  {user ? "PROFILE" : "LOGIN"}
+                </Link>
+                {!user && (
+                  <Link
+                    href="/signup"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex-1 border border-[#FF3F6C] text-[#FF3F6C] text-xs font-extrabold py-2 rounded-sm text-center"
+                  >
+                    SIGN UP
+                  </Link>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 px-5 py-3 border-b">
+              <Link
+                href="/notifications"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-2 bg-white border border-gray-200 text-[#282C3F] text-xs font-extrabold py-2.5 rounded-sm"
+              >
+                <Bell className="w-4 h-4 text-[#FF3F6C]" /> ALERTS
+              </Link>
+              <Link
+                href="/wishlist"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-2 bg-white border border-gray-200 text-[#282C3F] text-xs font-extrabold py-2.5 rounded-sm"
+              >
+                <Heart className="w-4 h-4 text-[#FF3F6C]" /> WISHLIST
+              </Link>
             </div>
             <div className="flex-1 py-2">
               {NAV_ITEMS.map((cat) => {
@@ -378,17 +473,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <div className="max-w-screen-2xl mx-auto px-10 py-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8">
           {/* Brand */}
           <div className="col-span-2 md:col-span-1 lg:col-span-2">
-            <div className="font-extrabold text-2xl text-[#FF3F6C] mb-3 w-12 h-12 border-[3px] border-[#FF3F6C] flex items-center justify-center rounded-sm">M</div>
-            <p className="text-sm text-[#696B79] leading-relaxed max-w-xs mb-4">India's most modern shopping super-app. Best prices, genuine products, and the fastest delivery right at your doorstep.</p>
+            <BrandLogo size="footer" className="mb-3" />
+            <p className="text-sm text-[#696B79] leading-relaxed max-w-xs mb-4">Trend Wave brings premium shopping, trending styles, genuine products, and fast delivery together in one modern experience.</p>
             <div className="flex gap-2">
-              {["🍎", "▶"].map((icon, i) => (
-                <div key={i} className="bg-[#282C3F] text-white text-xs px-3 py-2 rounded flex items-center gap-1.5 cursor-pointer hover:bg-[#FF3F6C] transition-colors">
-                  <span>{icon}</span>
+              {[
+                { icon: "🍎", href: "/app-store", top: "Download on the", bottom: "App Store" },
+                { icon: "▶", href: "/google-play", top: "Get it on", bottom: "Google Play" },
+              ].map((app) => (
+                <Link key={app.href} href={app.href} className="bg-[#282C3F] text-white text-xs px-3 py-2 rounded flex items-center gap-1.5 cursor-pointer hover:bg-[#FF3F6C] transition-colors">
+                  <span>{app.icon}</span>
                   <div>
-                    <div className="text-[8px] text-gray-400 leading-none">{i === 0 ? "Download on the" : "Get it on"}</div>
-                    <div className="font-bold leading-tight">{i === 0 ? "App Store" : "Google Play"}</div>
+                    <div className="text-[8px] text-gray-400 leading-none">{app.top}</div>
+                    <div className="font-bold leading-tight">{app.bottom}</div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
@@ -404,7 +502,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <ul className="space-y-2.5">
                 {col.links.map((l) => (
                   <li key={l}>
-                    <Link href="/products" className="text-sm text-[#696B79] hover:text-[#FF3F6C] transition-colors">{l}</Link>
+                    <Link href={l === "Track Orders" ? "/orders/track" : footerPageHref(l)} className="text-sm text-[#696B79] hover:text-[#FF3F6C] transition-colors">{l}</Link>
                   </li>
                 ))}
               </ul>
@@ -415,10 +513,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         {/* Social + Bottom bar */}
         <div className="border-t">
           <div className="max-w-screen-2xl mx-auto px-10 py-4 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-[#696B79]">© 2026 NeuShop Internet Private Limited. All rights reserved.</p>
+            <p className="text-xs text-[#696B79]">© 2026 Trend Wave</p>
             <div className="flex items-center gap-3">
               {["Instagram", "Facebook", "Twitter", "YouTube"].map((s) => (
-                <button key={s} className="text-xs text-[#696B79] hover:text-[#FF3F6C] transition-colors font-medium">{s}</button>
+                <Link key={s} href={footerPageHref(s)} className="text-xs text-[#696B79] hover:text-[#FF3F6C] transition-colors font-medium">{s}</Link>
               ))}
             </div>
             <p className="text-xs text-[#696B79]">Made with ♥ in India</p>
